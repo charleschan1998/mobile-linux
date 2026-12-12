@@ -12,6 +12,7 @@
 - [D. WiFi](#d-wifi)
 - [E. 工具与环境](#e-工具与环境)
 - [F. 电源与电池](#f-电源与电池)
+- [G. 时间与路由](#g-时间与路由)
 
 ---
 
@@ -1277,6 +1278,139 @@ dmesg | grep -i thermal
 
 ---
 
+# G. 时间与路由
+
+完整分析见 [`07-time-and-route.md`](07-time-and-route.md)，这里只给判据和解法。
+
+## G1. 每次开机时间都是 1970-01-04
+
+**现象**
+
+```bash
+$ date
+1970-01-04 11:45:33 CST
+```
+
+**根因**
+
+PM8150 RTC **没有备电**。驱动正常注册，但硬件不保存时间：
+
+```
+dmesg: setting system clock to 1970-01-04 03:48:29 UTC
+```
+
+`sudo hwclock -w` 会返回 0、不报错，但**写不进去**，重启后照样 1970。
+不要被返回码骗了。
+
+**解法**
+
+联网校时。`device/lmi-timesync-boot` 等 WiFi 起来后调 `lmi-timesync`
+（HTTP Date 头优先，明文不受时钟影响）：
+
+```bash
+sudo cat /var/log/lmi-timesync-boot.log
+# [+5s]  === 开机校时开始，当前 1970-01-04 ...
+# [+24s] HTTP 校时成功: Sat Dec 12 15:35:37 UTC 2026
+```
+
+**不要用 `ntpd` 判据**。56 年偏移远超 panic 阈值，`ntpd -q` 会**放弃校时
+但返回 0**：
+
+```bash
+$ sudo ntpd -q -p 223.5.5.5; echo $?
+0                    # 看起来成功
+$ date +%Y
+1970                 # 实际没动
+```
+
+判据必须是检查年份：`[ "$(date +%Y)" -ge 2025 ]`。
+
+## G2. WiFi 已关联、有 IP、ping 网关通，但上不了网
+
+**这是最容易被误判成「WiFi 没连上」的坑。**
+
+**判据**
+
+```bash
+$ ip -br addr show wlan0
+wlan0  UP  192.168.31.188/24          # 有 IP
+$ iw dev wlan0 link | head -1
+Connected to 8c:de:f9:d5:9e:41        # 已关联
+$ sudo ping -c2 192.168.31.1
+0% packet loss                        # 网关通！
+$ sudo ping -c2 223.5.5.5
+100% packet loss                      # 公网不通
+```
+
+**关键一步（跳过就查不出来）**
+
+```bash
+$ ip route get 223.5.5.5
+223.5.5.5 via 172.16.42.2 dev usb0 src 172.16.42.1     # ← 走错口了
+```
+
+**根因**
+
+```bash
+$ ip route | grep ^default
+default via 172.16.42.2 dev usb0 linkdown      # metric 0（默认值）
+default via 192.168.31.1 dev wlan0 metric 310
+```
+
+拔掉 USB 后 `usb0` 接口仍存在（RNDIS gadget），只是 `DOWN`。
+`ip route replace default ... dev usb0` **不会因为接口 down 就拒绝**，
+照样加进去，而且 metric 默认 **0**，压过 wlan0 的 **310**。
+
+**为什么 ping 网关通**：`192.168.31.1` 命中同网段的直连路由
+（`192.168.31.0/24 dev wlan0 scope link`），根本不经过 `default`。
+「网关通」是假象，不能证明网络正常。
+
+**解法（三层，都已落地）**
+
+| 层 | 位置 | 作用 |
+|---|---|---|
+| 加路由前判断 carrier | `/.lmi-setup.sh` | 只在 usb0 真连着时才加，且 `metric 100` |
+| 开机清理残留 | `/.lmi-setup.sh` | 删掉指向 down 接口的 default |
+| 巡检清理 | `lmi-wifi-watchdog` | 覆盖「开机插着、之后拔线」 |
+
+```bash
+# 验证
+sudo grep -E "usb0|路由" /var/log/lmi-setup.log
+# [s] usb0 无链路，跳过 USB 默认路由
+
+sudo grep ROUTE /var/log/lmi-wifi-watchdog.log
+# [..] ROUTE: 删除死路由 default dev usb0 (operstate=down)
+```
+
+**注意**：看门狗里的清理必须**每轮无条件执行**，不能放进故障分支。
+WiFi 状态正常时它走「一切正常」分支，根本发现不了「有 IP 但没网」。
+
+## G3. `/var/log/lmi-setup.log` 不存在，开机过程全无记录
+
+**根因**
+
+`/.lmi-setup.sh` 在 SSH 起来之前执行，stdout 继承自 PID 1，
+而 PID 1 的 stdout 指向**已损坏的屏幕**。所有 `echo` 直接丢弃。
+
+**解法**
+
+脚本开头 `exec` 重定向（已加）：
+
+```sh
+SETUP_LOG=/var/log/lmi-setup.log
+[ -f "$SETUP_LOG" ] && [ "$(wc -c <"$SETUP_LOG")" -gt 1048576 ] && mv "$SETUP_LOG" "$SETUP_LOG.old"
+exec >>"$SETUP_LOG" 2>&1 || true
+echo "======== boot $(cut -c1-8 /proc/sys/kernel/random/boot_id) uptime=$(cut -d. -f1 /proc/uptime)s ========"
+```
+
+用 **boot_id + uptime 做索引**，因为此时 RTC 还没校（时间戳是 1970，不可读）。
+
+```bash
+sudo tail -25 /var/log/lmi-setup.log
+```
+
+---
+
 ## 速查表：症状 → 最可能的原因
 
 | 症状 | 先查 |
@@ -1300,3 +1434,6 @@ dmesg | grep -i thermal
 | 命令找不到 | E3 PATH 缺 `/usr/local/bin` |
 | 功耗高 | F3 `lmi-cpu-mode eco` |
 | 电池怕充坏 | F4 `lmi-charge-guard` |
+| 时间停在 1970 | G1 RTC 无备电，联网校时 |
+| **WiFi 连上但没网** | **G2 `ip route get` 查死路由** |
+| 开机日志没有 | G3 `exec` 重定向 |

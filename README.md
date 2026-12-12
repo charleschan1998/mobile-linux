@@ -36,6 +36,8 @@
 | SSH over WiFi | ✅ | 出网 RTT 22–36 ms |
 | MAC 地址固化 | ✅ | `00:eb:da:66:d6:84`（写入 `wlan_mac.bin`） |
 | 断线自动重连 | ✅ | 看门狗 20 s 巡检，实测 `RECOVERED` |
+| 开机校时 | ✅ | 无 RTC 备电，WiFi 起来后 24 s 内 HTTP 校时完成 |
+| 出网路由 | ✅ | 死路由自动清理（`usb0` linkdown 不再抢 default） |
 | 拔掉 USB 独立运行 | ✅ | 纯 WiFi 供电/联网 |
 | 空闲功耗 | ✅ | **0.76 W**（原 `performance` governor 为 1.98 W，−62%） |
 | 电池长期插电保护 | ⚠️ | 仅温度保护（实测：40–80% 限充反而加速老化，见 `docs/TROUBLESHOOTING.md` F4） |
@@ -119,6 +121,7 @@ docs/
   04-wifi.md           ★ QCA6391 完整启动链路（本项目最难的部分）
   05-networking.md     网络：DHCP 事故与 USB/WiFi 双路
   06-power.md          功耗测量与优化
+  07-time-and-route.md ★ RTC 无备电 / 联网校时 / 死路由（WiFi 连上却没网）
   *.md                 早期中文操作手册（历史存档）
 
 tools/

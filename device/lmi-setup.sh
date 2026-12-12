@@ -3,6 +3,20 @@
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 PUB="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL0KQvhiOJgwYGOilFAnF+2jdj5n2tWNpMSpSQc6qLxa lmi-workbuddy"
 
+# ==== 日志重定向（必须放在任何输出之前）====
+# 本脚本在 SSH 起来之前执行，stdout 继承自 PID 1，而 PID 1 的 stdout
+# 指向已损坏的屏幕。原来所有 echo 都直接丢掉，/var/log/lmi-setup.log
+# 压根不存在，开机流程等于黑盒。
+#
+# 时间戳说明：此时 RTC 还没校时（PM8150 RTC 无备电，开机读出来是 1970），
+# 所以用 boot_id + uptime 做索引，比错误的时间戳可靠得多。
+SETUP_LOG=/var/log/lmi-setup.log
+if [ -f "$SETUP_LOG" ] && [ "$(wc -c <"$SETUP_LOG" 2>/dev/null || echo 0)" -gt 1048576 ]; then
+    mv "$SETUP_LOG" "$SETUP_LOG.old" 2>/dev/null
+fi
+exec >>"$SETUP_LOG" 2>&1 || true
+echo "======== boot $(cut -c1-8 /proc/sys/kernel/random/boot_id) uptime=$(cut -d. -f1 /proc/uptime)s ========"
+
 echo "[s] rootfs setup start"
 
 # 1) 修 fstab：/boot 指向的 UUID 在 lmi 上不存在，留着会让 openrc 的 mount 卡住
@@ -124,9 +138,36 @@ if [ -x /usr/sbin/sshd ]; then
     else echo "[s] sshd 未起（不影响 dropbear）"; fi
 fi
 
-# 出网：默认路由指向 USB 对端（Windows 主机 172.16.42.2）
+# ==== 出网路由 ====
+#
+# 坑（踩过，症状极具迷惑性）：
+#   拔掉 USB 后 usb0 接口仍在，只是 DOWN。`ip route replace default ... dev usb0`
+#   照样加得进去，而且 metric 默认 0，会压过 wlan0 的 metric 310。
+#   于是整机流量全灌进一条死路由：
+#       ping 网关 192.168.31.1  通   （同网段走直连路由，不经过 default）
+#       ping 公网 223.5.5.5    100% 丢包
+#       ip route get 223.5.5.5 → via 172.16.42.2 dev usb0 linkdown
+#   表现为「WiFi 明明连上了却没网」，并且让开机校时永远失败（时间停在 1970）。
+#
+# 所以必须判断 carrier，不能只看接口是否存在。
+# metric 100：插着 USB 时优先走有线（更快更稳），拔掉后自动回落 wlan0。
 if command -v ip >/dev/null 2>&1; then
-    ip route replace default via 172.16.42.2 dev usb0 2>/dev/null && echo "[s] 默认路由 -> 172.16.42.2"
+    if [ -e /sys/class/net/usb0 ] && [ "$(cat /sys/class/net/usb0/carrier 2>/dev/null)" = "1" ]; then
+        ip route replace default via 172.16.42.2 dev usb0 metric 100 2>/dev/null \
+            && echo "[s] 默认路由 -> 172.16.42.2 (usb0, metric 100)"
+    else
+        echo "[s] usb0 无链路，跳过 USB 默认路由"
+    fi
+
+    # 清理上一次运行残留的、指向 down 接口的默认路由
+    # （usb0 的 linkdown 路由就是这样活下来的）
+    for _dev in $(ip route show default 2>/dev/null \
+                  | awk '{for(i=1;i<=NF;i++) if($i=="dev") print $(i+1)}' | sort -u); do
+        if [ "$(cat "/sys/class/net/$_dev/operstate" 2>/dev/null)" = "down" ]; then
+            ip route del default dev "$_dev" 2>/dev/null \
+                && echo "[s] 清理死路由: default dev $_dev (operstate=down)"
+        fi
+    done
 fi
 if [ ! -s /etc/resolv.conf ] || ! grep -q nameserver /etc/resolv.conf 2>/dev/null; then
     printf 'nameserver 223.5.5.5
@@ -168,11 +209,6 @@ if command -v dockerd >/dev/null 2>&1 && ! pgrep -x dockerd >/dev/null 2>&1; the
     fi
 fi
 
-# ==== 校时（放在最后：开机初网络未就绪，早跑必失败）====
-if [ -x /usr/local/bin/lmi-timesync ]; then
-    /usr/local/bin/lmi-timesync || echo "[s] 校时失败（不影响本地运行）"
-fi
-
 # ==== QRTR 名称服务 ====
 # QCA6390 固件的 QMI 通道依赖它；没有它 cnss 会卡在 "Timeout waiting for FW ready"
 if ! pgrep -f lmi-qrtr-ns >/dev/null 2>&1; then
@@ -203,6 +239,15 @@ if [ -x /usr/local/bin/lmi-wifi-watchdog ]; then
     fi
 fi
 
+# ==== 联网校时（后台，排在 WiFi 之后）====
+# 本机无 RTC 电池，/dev/rtc0 每次开机都读出 1970，唯一出路是联网校时。
+# 不能同步调用：lmi-timesync 内部要等路由 30s + 重试 6 轮，最坏 60s+，
+# 会把后面的启动全拖住；而且执行到这一行时 WiFi 才刚被拉起来，还没通。
+if [ -x /usr/local/bin/lmi-timesync-boot ]; then
+    setsid /usr/local/bin/lmi-timesync-boot >/dev/null 2>&1 < /dev/null &
+    echo "[s] lmi-timesync-boot 已在后台启动"
+fi
+
 # ==== CPU 省电策略 ====
 # 内核默认 governor=performance（8 核全锁最高频），空载也满频烧电。
 # eco 档 = schedutil + 大核 940MHz，实测放电 0.76W（原始 1.98W），
@@ -213,3 +258,21 @@ if [ -x /usr/local/bin/lmi-cpu-mode ]; then
 fi
 
 echo "[s] rootfs setup done"
+
+# ==== 长期插电电池保护 ====
+# 实测结论：本机停充后不会转由充电器供电，而是继续吃电池（+116mA），
+# 所以"限充 40-80%"反而造成一天 1.3 次充放循环，比满电更伤。
+# 默认只做温度保险：>=42C 停充，<=38C 恢复。详见 lmi-charge-guard 头部注释。
+#
+# 判重必须用 PIDF，不能用 pgrep -f：后者会匹配到任何命令行里
+# 含 "lmi-charge-guard" 的进程（例如运维时 ssh 进去敲的那条命令）。
+CG_PIDF=/var/run/lmi-charge-guard.pid
+if [ -x /usr/local/bin/lmi-charge-guard ]; then
+    if [ -f "$CG_PIDF" ] && kill -0 "$(cat "$CG_PIDF" 2>/dev/null)" 2>/dev/null; then
+        echo "[s] lmi-charge-guard 已在运行 (pid $(cat "$CG_PIDF"))"
+    else
+        rm -f "$CG_PIDF"
+        setsid /usr/local/bin/lmi-charge-guard start >/dev/null 2>&1 </dev/null &
+        echo "[s] lmi-charge-guard 已启动（温度保护模式）"
+    fi
+fi

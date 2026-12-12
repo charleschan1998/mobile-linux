@@ -1,0 +1,78 @@
+#!/bin/sh
+# lmi-timesync-boot - 开机联网后校时（后台，不阻塞启动）
+#
+# ── 为什么需要这个包装 ────────────────────────────────────────────
+# 本机没有 RTC 电池，/dev/rtc0 每次开机都读出 1970-01-04。
+# 唯一出路是联网校时。但：
+#
+#  1. lmi-timesync 内部会「等默认路由 30s + HTTP 重试 6 轮 + NTP 兜底」，
+#     最坏耗时 60s 以上。如果在 /.lmi-setup.sh 里同步调用，
+#     会把后面的 QRTR/WiFi 启动整体推迟，SSH 恢复时间从 50s 变成 110s。
+#  2. WiFi 是异步启动的（lmi-wifi-boot 在后台跑），setup.sh 执行到
+#     WiFi 段时网络还没通，此时调用 lmi-timesync 必然失败。
+#
+# 所以拆成两步：setup.sh 只负责「把它扔到后台」，本脚本负责
+# 「等网络真的通了，再调 lmi-timesync」。
+#
+# ── 为什么时间错了必须修 ─────────────────────────────────────────
+#   - TLS 证书验证按当前时间判断有效期 → https/git/apt 全部失败
+#   - 日志时间戳错乱，事后无法对时序
+#   - docker 容器内时间错乱
+#
+# ── 判据 ────────────────────────────────────────────────────────
+# 年份 >= 2025 视为已正确。不比较具体秒数：NTP 精度对这台机器没意义。
+
+LOG=/var/log/lmi-timesync-boot.log
+MAX_TRIES=40          # 40 × 3s = 最长等 120s
+TICK=3
+
+up() { cut -d. -f1 /proc/uptime 2>/dev/null; }
+log() { echo "[+$(up)s] $(date '+%F %T') $*" >>"$LOG" 2>/dev/null; }
+
+ok() {
+    _y=$(date +%Y 2>/dev/null)
+    [ -n "$_y" ] && [ "$_y" -ge 2025 ] 2>/dev/null
+}
+
+# 已经正确（例如 USB 网卡先通了、或人工设过）就不折腾
+if ok; then
+    exit 0
+fi
+
+log "=== 开机校时开始，当前 $(date -u) ==="
+
+# 等默认路由
+n=0
+while [ "$n" -lt "$MAX_TRIES" ]; do
+    if ip route 2>/dev/null | grep -q '^default'; then
+        log "默认路由就绪（等待 $((n * TICK))s）: $(ip route 2>/dev/null | grep '^default' | head -1)"
+        break
+    fi
+    sleep "$TICK"
+    n=$((n + 1))
+done
+
+if [ "$n" -ge "$MAX_TRIES" ]; then
+    log "等待网络超时 $((MAX_TRIES * TICK))s，放弃（时间仍为 $(date -u)）"
+    exit 1
+fi
+
+if [ ! -x /usr/local/bin/lmi-timesync ]; then
+    log "lmi-timesync 不存在，放弃"
+    exit 1
+fi
+
+out=$(/usr/local/bin/lmi-timesync 2>&1)
+rc=$?
+log "lmi-timesync 输出: $out"
+
+if ok; then
+    log "=== 校时成功: $(date '+%F %T %Z') (uptime $(up)s) ==="
+    # RTC 没电池，写进去也留不住，但写了不亏：
+    # 万一以后换了带电池的主板/或某些机型 RTC 有备电，就能少一次联网
+    hwclock -w 2>/dev/null
+    exit 0
+else
+    log "=== 校时失败 rc=$rc，时间仍为 $(date -u) ==="
+    exit 1
+fi

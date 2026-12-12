@@ -24,6 +24,7 @@ printf '  uptime : %s\n' "$(uptime | sed 's/.*up //;s/,.*load.*//')"
 printf '================================================\n'
 
 run "WiFi 全链路" verify-wifi.sh
+run "时间与路由" verify-time-route.sh
 run "电池与供电" verify-battery.sh
 
 # 功耗单独跑，因为它要采样 50 秒

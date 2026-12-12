@@ -16,12 +16,36 @@
 
 LOG=/var/log/lmi-wifi-watchdog.log
 SECRET=/etc/lmi-wifi.secret
-INTERVAL=20          # 正常巡检间隔（秒）
-MAX_BACKOFF=300      # 退避上限（秒）
-START_DELAY=90       # 开机后延迟启动，等 wifi-boot 先跑完
+INTERVAL=${INTERVAL:-20}          # 正常巡检间隔（秒）
+MAX_BACKOFF=${MAX_BACKOFF:-300}    # 退避上限（秒）
+START_DELAY=${START_DELAY:-90}     # 开机后延迟启动，等 wifi-boot 先跑完
+                                   # 可用环境变量覆盖，便于手工测试：
+                                   #   START_DELAY=5 INTERVAL=5 lmi-wifi-watchdog
 
 log() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" >> "$LOG"
+}
+
+# 清理指向 down 接口的默认路由。
+#
+# 为什么必须每轮都查：
+#   场景是「开机时 USB 插着 -> default via usb0 metric 100 -> 之后拔线」。
+#   拔线后 usb0 变 down，但那条默认路由不会自己消失，而 metric 100 仍优于
+#   wlan0 的 310，于是所有出网流量继续往 usb0 灌。
+#   此时 wlan0 已关联、有 IP、ping 网关也通（同网段走直连路由），
+#   看门狗的三级判据全部通过，会认为「一切正常」，根本发现不了没网。
+#   → 所以不能放进故障分支，必须每轮无条件执行。
+clean_dead_default() {
+    for _d in $(ip route show default 2>/dev/null \
+                | awk '{for(i=1;i<=NF;i++) if($i=="dev") print $(i+1)}' | sort -u); do
+        # 不碰 wlan0：它是我们唯一的出网口，判断由下面的三级逻辑负责
+        [ "$_d" = "wlan0" ] && continue
+        if [ "$(cat "/sys/class/net/$_d/operstate" 2>/dev/null)" = "down" ]; then
+            if ip route del default dev "$_d" 2>/dev/null; then
+                log "ROUTE: 删除死路由 default dev $_d (operstate=down)"
+            fi
+        fi
+    done
 }
 
 # 日志轮转：超过 256KB 清空（保留文件句柄有效）
@@ -46,6 +70,9 @@ while :; do
         [ "$WAIT" -gt "$MAX_BACKOFF" ] && WAIT=$MAX_BACKOFF
     fi
     sleep "$WAIT"
+
+    # --- 0. 清理失效默认路由（与 WiFi 恢复逻辑无关，每轮无条件做）---
+    clean_dead_default
 
     # --- 1. 接口不存在 ---
     if [ ! -e /sys/class/net/wlan0 ]; then
