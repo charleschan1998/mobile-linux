@@ -13,6 +13,7 @@
 - [E. 工具与环境](#e-工具与环境)
 - [F. 电源与电池](#f-电源与电池)
 - [G. 时间与路由](#g-时间与路由)
+- [H. Docker 与构建环境](#h-docker-与构建环境)
 
 ---
 
@@ -1411,6 +1412,48 @@ sudo tail -25 /var/log/lmi-setup.log
 
 ---
 
+# H. Docker 与构建环境
+
+> 本节只记录设备层问题。工程侧适配见 kernelift 仓库
+> `docs/deploy-lmi-sandbox-runner.md`；完整说明见本仓库 `docs/08-docker-on-lmi.md`。
+
+## H1. `docker exec` 看到的不是容器根
+
+**现象**
+
+```sh
+docker exec pe sh -c 'ls /'
+# init_functions.sh  newroot  ...   ← initramfs 根
+```
+
+**根因**：PID 1 用 `chroot` 切根，crun 在 exec 时 setns 后没有 chroot 到容器根。
+
+**解法**：`nsenter -t <容器PID> -m -u -i -n -p -r -- <命令>`。
+镜像自带 HEALTHCHECK 走 daemon exec，CLI 层无法拦截，只能在工程侧禁用并改外部 HTTP 探测。
+
+**确认**：`nsenter ... hostname` 返回容器 hostname，`docker exec ... hostname` 不是。
+
+## H2. `docker run --cpus 1` 报 `NanoCPUs can not be set`
+
+**根因**：内核无 CFS 带宽控制，`cpu.cfs_quota_us` 不存在。
+
+**解法**：改用 `cpuset` 钉核 + `--memory` / `--pids-limit` + 业务层单并发。
+
+## H3. BuildKit 构建时 `apk add` 崩溃
+
+**现象**：`signal arrived during cgo execution`；同样命令直接 `docker run alpine apk add` 正常。
+
+**解法**：`DOCKER_BUILDKIT=0` legacy builder。改 Dockerfile 无效。
+
+## H4. Dockerfile 里 `git clone` / pip / npm 源不可用
+
+**现象**：GitHub 超时、清华 PyPI 超时、npmmirror 403。
+
+**解法**：开发机下载固定 commit 源码包（含 submodule 内容）随构建上下文传入；
+pip/npm 换成设备侧实测可达的源（本项目：USTC PyPI + npmjs 官方）。
+
+---
+
 ## 速查表：症状 → 最可能的原因
 
 | 症状 | 先查 |
@@ -1437,3 +1480,7 @@ sudo tail -25 /var/log/lmi-setup.log
 | 时间停在 1970 | G1 RTC 无备电，联网校时 |
 | **WiFi 连上但没网** | **G2 `ip route get` 查死路由** |
 | 开机日志没有 | G3 `exec` 重定向 |
+| `docker exec` 看到 initramfs | H1 用 `nsenter -r` |
+| `--cpus` 报错 | H2 内核无 CFS，改 cpuset |
+| BuildKit 构建崩 | H3 `DOCKER_BUILDKIT=0` |
+| 构建拉不到源码/依赖 | H4 转离线包 + 换可达镜像源 |

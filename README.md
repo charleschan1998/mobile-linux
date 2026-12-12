@@ -122,6 +122,7 @@ docs/
   05-networking.md     网络：DHCP 事故与 USB/WiFi 双路
   06-power.md          功耗测量与优化
   07-time-and-route.md ★ RTC 无备电 / 联网校时 / 死路由（WiFi 连上却没网）
+  08-docker-on-lmi.md  ★ 设备层 Docker / 构建限制（exec 根、CFS、BuildKit、离线构建）
   *.md                 早期中文操作手册（历史存档）
 
 tools/
@@ -164,6 +165,9 @@ logs/       现场取证日志
   唯一可靠的自启入口是 `/.lmi-setup.sh`（由 initramfs 的 `init` 调用）。
 - **`fs_ready` 是陷阱**：它是工厂冷启动校准入口，不是正常开机路径，别用。
 - 5 GHz 发射功率未调优（当前依赖固件默认）。
+- `docker exec` 看到的是 initramfs 根（PID 1 用 `chroot` 切根），需 `nsenter -r` 绕过；
+  内核也没有 CFS 带宽控制，`docker run --cpus` 不可用。详见 `docs/08-docker-on-lmi.md`。
+- 设备侧构建必须 `DOCKER_BUILDKIT=0`；GitHub 不可达，需在开发机准备离线源码包。
 
 ---
 

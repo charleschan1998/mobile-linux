@@ -160,6 +160,20 @@ Windows 的 USB 网卡拿到租约后，把默认路由和 DNS 全改到手机�
 
 ---
 
+## 阶段 9：设备 Docker / 构建限制归档（12-13）
+
+在设备上部署 kernelift 的 sandbox-runner 时，暴露出四个设备层问题：
+`docker exec` 落进 initramfs 根、内核无 CFS 带宽控制、
+BuildKit 在 `apk add` 阶段 cgo 崩溃、GitHub / 国内镜像在该网络不可达。
+
+这些属于设备层问题，与具体业务工程无关，因此归档到本仓库；
+runner 的工程适配（shim / compose / nsjail 策略 / E2E）留在 kernelift 仓库。
+
+产出：`docs/08-docker-on-lmi.md`、`docs/TROUBLESHOOTING.md` H 类、
+`docs/LESSONS.md` 第 15–16 条。
+
+---
+
 ## 未完成 / 可选
 
 | 项 | 说明 |
