@@ -1,0 +1,91 @@
+#!/bin/sh
+# lmi-wifi-connect —— 把 wlan0 连到指定 WPA2-PSK 网络并取 IP
+#
+# 用法: lmi-wifi-connect "<SSID>" "<PSK>"
+# 幂等：已连上且已有 IP 则直接返回 0
+#
+# 注意：本机 udhcpd 只在 usb0 上跑，wlan0 只做 DHCP 客户端，
+#       不会向局域网发地址，不影响你 PC 的网络。
+
+SSID="${1:-ChanHome_5G}"
+PSK="${2:-}"
+CONF=/etc/wpa_supplicant/wpa_supplicant.conf
+LOG=/var/log/lmi-wifi-connect.log
+
+exec >>"$LOG" 2>&1
+echo "=== $(date) connect to [$SSID] ==="
+
+if [ -z "$PSK" ]; then
+    echo "ERROR: 缺少 PSK"
+    exit 1
+fi
+
+# 0. 接口必须在
+if ! ip link show wlan0 >/dev/null 2>&1; then
+    echo "ERROR: wlan0 不存在，先跑 lmi-wifi-on"
+    exit 1
+fi
+
+# 1. 只有"已关联 + 已有 IP"才算真的连好（断线后接口上的 IP 是残留，不能当已连接）
+if iw dev wlan0 link 2>/dev/null | grep -q "^Connected to" && \
+   ip -4 addr show wlan0 | grep -q "inet "; then
+    echo "already connected: $(ip -4 addr show wlan0 | grep -o 'inet [0-9.]*')"
+    exit 0
+fi
+
+# 1.5 未关联但残留旧 IP —— 必须清掉，否则 udhcpc 认为已有地址不会重新请求
+if ! iw dev wlan0 link 2>/dev/null | grep -q "^Connected to"; then
+    if ip -4 addr show wlan0 2>/dev/null | grep -q "inet "; then
+        echo "clearing stale IP: $(ip -4 addr show wlan0 | grep -o 'inet [0-9.]*')"
+        ip addr flush dev wlan0 2>/dev/null
+    fi
+fi
+
+# 2. 配置
+mkdir -p /etc/wpa_supplicant /var/run/wpa_supplicant
+{
+    echo "ctrl_interface=/var/run/wpa_supplicant"
+    echo "update_config=1"
+    wpa_passphrase "$SSID" "$PSK"
+} > "$CONF" || { echo "ERROR: wpa_passphrase 失败"; exit 1; }
+chmod 600 "$CONF"
+
+# 3. 起 wpa_supplicant
+pkill -f "wpa_supplicant.*wlan0" 2>/dev/null
+sleep 1
+ip link set wlan0 up
+wpa_supplicant -B -i wlan0 -D nl80211 -c "$CONF" || { echo "ERROR: wpa_supplicant 启动失败"; exit 1; }
+
+# 4. 等关联（最多 25 秒）—— 用 iw 判断，wpa_cli 依赖 socket 路径不可靠
+i=0
+while [ $i -lt 25 ]; do
+    if iw dev wlan0 link 2>/dev/null | grep -q "^Connected to"; then
+        echo "associated after ${i}s"
+        break
+    fi
+    sleep 1
+    i=$((i + 1))
+done
+iw dev wlan0 link 2>/dev/null | head -4
+
+if ! iw dev wlan0 link 2>/dev/null | grep -q "^Connected to"; then
+    echo "ERROR: 关联超时"
+    exit 1
+fi
+
+# 5. 取 IP
+if command -v udhcpc >/dev/null 2>&1; then
+    udhcpc -i wlan0 -n -q -t 8 -T 3 >/dev/null 2>&1
+else
+    busybox udhcpc -i wlan0 -n -q -t 8 -T 3 >/dev/null 2>&1
+fi
+
+if ip -4 addr show wlan0 | grep -q "inet "; then
+    echo "IP: $(ip -4 addr show wlan0 | grep -o 'inet [0-9.]*/[0-9]*')"
+    echo "route: $(ip route | grep -m1 default)"
+    echo "OK"
+    exit 0
+fi
+
+echo "ERROR: DHCP 未取到地址"
+exit 1

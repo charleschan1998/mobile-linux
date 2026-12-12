@@ -1,0 +1,52 @@
+#!/bin/sh
+# lmi-wifi-boot —— 开机自动连 WiFi
+# 依赖：
+#   /usr/local/bin/lmi-wifi-on      已由 lmi-setup.sh 后台启动（建 wlan0）
+#   /etc/lmi-wifi.secret            第 1 行 SSID，第 2 行 PSK（600 权限）
+#
+# 本脚本负责：等 wlan0 出现 -> 调 lmi-wifi-connect -> 记录结果
+
+LOG=/var/log/lmi-wifi-boot.log
+SECRET=/etc/lmi-wifi.secret
+exec >>"$LOG" 2>&1
+echo "=== $(date) wifi-boot start ==="
+
+if [ ! -f "$SECRET" ]; then
+    echo "skip: $SECRET 不存在"
+    exit 0
+fi
+
+SSID=$(sed -n '1p' "$SECRET")
+PSK=$(sed -n '2p' "$SECRET")
+if [ -z "$SSID" ] || [ -z "$PSK" ]; then
+    echo "skip: $SECRET 内容不完整"
+    exit 0
+fi
+
+# 等 wlan0 出现（lmi-wifi-on 在后台跑，固件启动约 5-15s）
+i=0
+while [ $i -lt 40 ]; do
+    if ip link show wlan0 >/dev/null 2>&1; then
+        echo "wlan0 出现，等待 ${i}s"
+        break
+    fi
+    sleep 1
+    i=$((i + 1))
+done
+if ! ip link show wlan0 >/dev/null 2>&1; then
+    echo "ERROR: 40s 内 wlan0 未出现"
+    exit 1
+fi
+
+# 再等接口 up（lmi-wifi-on 末尾会 set up）
+i=0
+while [ $i -lt 15 ]; do
+    ip link show wlan0 2>/dev/null | grep -q "UP" && break
+    sleep 1
+    i=$((i + 1))
+done
+
+/usr/local/bin/lmi-wifi-connect "$SSID" "$PSK"
+rc=$?
+echo "=== $(date) wifi-boot done rc=$rc ==="
+exit $rc

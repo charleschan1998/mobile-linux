@@ -1,0 +1,66 @@
+#!/bin/sh
+# 无屏 USB 网络自愈 v3
+# 铁律：只提供 IP 层连通（172.16.42.1/24），绝不下发默认网关 / DNS。
+#       2026-12-12 断网事故根因：DHCP 下发 option 3 抢走 PC 的 WLAN 出口。
+#       unudhcpd 在设计上强制通告 router=server 且无法关闭，故禁用。
+sleep 3
+G=/sys/kernel/config/usb_gadget/lmi
+if [ ! -e /sys/class/net/usb0 ] && [ -d /sys/kernel/config/usb_gadget ]; then
+    mkdir -p "$G"
+    echo 0x0525 > "$G/idVendor" 2>/dev/null
+    echo 0xa4a2 > "$G/idProduct" 2>/dev/null
+    echo 0x0100 > "$G/bcdDevice" 2>/dev/null
+    echo 0x0200 > "$G/bcdUSB" 2>/dev/null
+    mkdir -p "$G/strings/0x409"
+    echo lmi0001 > "$G/strings/0x409/serialnumber"
+    echo lmi > "$G/strings/0x409/manufacturer"
+    echo lmi > "$G/strings/0x409/product"
+    mkdir -p "$G/configs/c.1/strings/0x409"
+    echo usb > "$G/configs/c.1/strings/0x409/configuration"
+    mkdir -p "$G/functions/acm.GS0" "$G/functions/rndis.usb0"
+    ln -sf "$G/functions/acm.GS0" "$G/configs/c.1/" 2>/dev/null
+    ln -sf "$G/functions/rndis.usb0" "$G/configs/c.1/" 2>/dev/null
+    for u in /sys/class/udc/*; do
+        [ -e "$u" ] || continue
+        echo "$(basename "$u")" > "$G/UDC" 2>/dev/null
+        break
+    done
+    sleep 1
+fi
+ip addr add 172.16.42.1/24 dev usb0 2>/dev/null
+ip link set usb0 up 2>/dev/null
+
+# 唯一允许的 DHCP 服务：busybox udhcpd（能精确控制 option 集合）
+write_conf() {
+    cat > /tmp/udhcpd.conf <<'EOU'
+start 172.16.42.2
+end 172.16.42.2
+interface usb0
+max_leases 1
+lease_file /tmp/udhcpd.leases
+opt subnet 255.255.255.0
+opt lease 86400
+EOU
+    touch /tmp/udhcpd.leases
+}
+
+# 彻底屏蔽 unudhcpd：它会强制下发 option 3
+rc-update del unudhcpd.usb0 default 2>/dev/null
+rm -f /etc/runlevels/*/unudhcpd.usb0 2>/dev/null
+chmod -x /etc/init.d/unudhcpd.usb0 2>/dev/null
+
+write_conf
+( while :; do udhcpd -f /tmp/udhcpd.conf 2>/dev/null; sleep 2; done ) &
+
+# 看门狗：任何来源把 opt router / opt dns 写回来，立刻清掉并重启 udhcpd
+( while :; do
+    sleep 10
+    if grep -qE "^[[:space:]]*opt(ion)?[[:space:]]+(router|dns)" /tmp/udhcpd.conf 2>/dev/null; then
+        write_conf
+        for p in $(pgrep -x udhcpd); do kill "$p" 2>/dev/null; done
+        sleep 1
+    fi
+  done ) &
+
+( while :; do telnetd -l /bin/sh 2>/dev/null; sleep 2; done ) &
+exit 0

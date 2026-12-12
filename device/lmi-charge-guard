@@ -1,0 +1,192 @@
+#!/bin/sh
+# lmi-charge-guard - 长期插电的电池保护
+#
+# ── 实测结论（2026-12-12，本机真实数据，请先读完再改参数）─────────────
+#
+# 本机硬件限制：
+#   voltage_max             = 4480000  (只读)
+#   constant_charge_current = 6000000  (只读)
+#   recharge_soc            = 99       (只读)
+#   → 无法降低充电截止电压，无法设定"充到 60% 就停"
+#
+# 关键实测：把 battery_charging_enabled 置 0 之后
+#   status 仍是 Charging，但 current_now 变成 +116 mA（放电）
+#   → 设备**不会**转由充电器供电，而是继续吃电池
+#   → 即：停充 = 电池开始掉电
+#
+# 由此推算 40-80% 窗口的代价：
+#   80%→40% = 1880 mAh ÷ 116 mA ≈ 16 小时
+#   40%→80% 充电 ≈ 2 小时
+#   → 约 18 小时一个周期，**一天 1.3 次循环**，一年约 480 次
+#   而锂电池 500 次循环后容量降到约 80%
+#   → 这种策略会让电池**一年就衰减 20%**，比长期满电更糟
+#
+# 所以默认策略改为【仅温度保护】：
+#   - 平时：正常充电到 100%，不干预
+#   - 电池温度 >= 42C：停充（高温充电是最伤的）
+#   - 降到 <= 38C：恢复充电（4C 滞回，避免反复开关）
+#   本机实测温度 30C，正常情况下永不触发，只作为保险。
+#
+# 窗口模式（window）保留但**不默认启用**，适合明确知道自己要什么的场景
+# （例如短期存放、或换了支持 supplement 供电的硬件）。
+#
+# ── 用法 ──────────────────────────────────────────────────────────
+#   lmi-charge-guard start          启动守护（默认 temp 模式）
+#   lmi-charge-guard stop           停止并恢复充电
+#   lmi-charge-guard status         查看状态
+#   lmi-charge-guard once           只判定一次
+#   lmi-charge-guard mode window    切到窗口模式（临时，不改开机配置）
+#   lmi-charge-guard mode temp      切回温度模式
+#
+set -u
+
+BAT=/sys/class/power_supply/battery
+CAP=$BAT/capacity
+TMP=$BAT/temp
+EN=$BAT/battery_charging_enabled
+ST=$BAT/status
+LOG=/var/log/lmi-charge-guard.log
+PIDF=/var/run/lmi-charge-guard.pid
+CONF=/etc/lmi-charge-guard.conf
+
+# ---- 默认参数 ----
+MODE=temp          # temp | window
+TEMP_STOP=420      # 42.0C 停充
+TEMP_RESUME=380    # 38.0C 恢复（滞回）
+CAP_STOP=80        # window 模式：停充电量
+CAP_START=40       # window 模式：恢复电量
+INTERVAL=60
+
+# 读取覆盖配置（如果有）
+if [ -f "$CONF" ]; then
+    # shellcheck disable=SC1090
+    . "$CONF"
+fi
+
+log() { echo "$(date '+%F %T') $*" >>"$LOG" 2>/dev/null; }
+rd()  { cat "$1" 2>/dev/null; }
+
+# 统一写入；失败重试一次（sysfs 偶发 EBUSY）
+wr() {
+    _v=$1; _f=$2
+    [ "$(rd "$_f")" = "$_v" ] && return 0
+    echo "$_v" >"$_f" 2>/dev/null && return 0
+    sleep 1
+    echo "$_v" >"$_f" 2>/dev/null
+}
+
+charge_on()  { wr 1 "$EN" && log "charge ON  (cap=$(rd "$CAP")% temp=$(rd "$TMP"))"; }
+charge_off() { wr 0 "$EN" && log "charge OFF (cap=$(rd "$CAP")% temp=$(rd "$TMP"))"; }
+
+# 单次判定
+tick() {
+    _cap=$(rd "$CAP")
+    _tmp=$(rd "$TMP")
+    _en=$(rd "$EN")
+
+    # fail-safe：读不到关键值就当异常，恢复充电
+    # 理由：断电失联的后果 >> 电池老化
+    if [ -z "$_cap" ] || [ -z "$_en" ]; then
+        log "WARN 读取异常 cap='$_cap' en='$_en' -> 恢复充电"
+        charge_on
+        return 1
+    fi
+
+    # ---- 温度保护（两种模式都生效）----
+    if [ -n "$_tmp" ] && [ "$_tmp" -ge "$TEMP_STOP" ] 2>/dev/null; then
+        if [ "$_en" = "1" ]; then
+            log "TEMP $_tmp >= $TEMP_STOP，停充"
+            charge_off
+        fi
+        return 0
+    fi
+    # 温度回落到滞回点以下：若之前是温度导致的停充，恢复
+    if [ "$MODE" = "temp" ] && [ -n "$_tmp" ] && [ "$_tmp" -le "$TEMP_RESUME" ] 2>/dev/null; then
+        if [ "$_en" = "0" ]; then
+            log "TEMP $_tmp <= $TEMP_RESUME，恢复充电"
+            charge_on
+        fi
+        return 0
+    fi
+
+    # ---- 窗口模式（非默认）----
+    if [ "$MODE" = "window" ]; then
+        if [ "$_en" = "1" ] && [ "$_cap" -ge "$CAP_STOP" ] 2>/dev/null; then
+            charge_off
+        elif [ "$_en" = "0" ] && [ "$_cap" -le "$CAP_START" ] 2>/dev/null; then
+            charge_on
+        fi
+    fi
+    return 0
+}
+
+status() {
+    printf '模式         : %s\n' "$MODE"
+    printf '容量         : %s%%\n' "$(rd "$CAP")"
+    printf '状态         : %s\n' "$(rd "$ST")"
+    printf '温度         : %s (%.1f C)\n' "$(rd "$TMP")" "$(awk -v t="$(rd "$TMP")" 'BEGIN{printf "%.1f", t/10}')"
+    printf '充电开关     : %s\n' "$(rd "$EN")"
+    printf '电流         : %s uA (正=放电 负=充电)\n' "$(rd "$BAT/current_now")"
+    printf '电压         : %s uV\n' "$(rd "$BAT/voltage_now")"
+    if [ "$MODE" = "temp" ]; then
+        printf '温度阈值     : %s 停 / %s 恢复 (0.1C)\n' "$TEMP_STOP" "$TEMP_RESUME"
+    else
+        printf '电量窗口     : %s%% - %s%%\n' "$CAP_START" "$CAP_STOP"
+    fi
+    if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF" 2>/dev/null)" 2>/dev/null; then
+        printf '守护进程     : running (pid %s)\n' "$(cat "$PIDF")"
+    else
+        printf '守护进程     : stopped\n'
+    fi
+    if [ -s "$LOG" ]; then
+        printf '最近日志     :\n'
+        tail -5 "$LOG" | sed 's/^/  /'
+    fi
+}
+
+daemon() {
+    if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF" 2>/dev/null)" 2>/dev/null; then
+        echo "已在运行 (pid $(cat "$PIDF"))"
+        return 0
+    fi
+    log "=== start mode=$MODE temp_stop=$TEMP_STOP resume=$TEMP_RESUME interval=${INTERVAL}s ==="
+    echo $$ >"$PIDF"
+    trap 'log "=== stop (signal) ==="; rm -f "$PIDF"; exit 0' TERM INT
+    while :; do
+        tick
+        sleep "$INTERVAL"
+    done
+}
+
+stop_daemon() {
+    if [ -f "$PIDF" ]; then
+        _p=$(cat "$PIDF" 2>/dev/null)
+        [ -n "$_p" ] && kill "$_p" 2>/dev/null
+        sleep 1
+        rm -f "$PIDF"
+        log "=== stop (manual) ==="
+    fi
+    charge_on
+    echo "已停止，充电已恢复"
+}
+
+case "${1:-status}" in
+    start)  daemon ;;
+    stop)   stop_daemon ;;
+    once)   tick && status ;;
+    status) status ;;
+    mode)
+        case "${2:-}" in
+            temp|window)
+                # 写配置文件，下次启动生效；同时更新当前变量
+                printf 'MODE=%s\nTEMP_STOP=%s\nTEMP_RESUME=%s\nCAP_STOP=%s\nCAP_START=%s\nINTERVAL=%s\n' \
+                    "$2" "$TEMP_STOP" "$TEMP_RESUME" "$CAP_STOP" "$CAP_START" "$INTERVAL" >"$CONF"
+                echo "已设置 MODE=$2（写入 $CONF，重启守护后生效）"
+                echo "注意：window 模式在本机会造成约一天 1.3 次充放循环，请确认这是你要的。"
+                ;;
+            *)
+                echo "usage: $0 mode temp|window" >&2; exit 1 ;;
+        esac
+        ;;
+    *) echo "usage: $0 start|stop|status|once|mode temp|window" >&2; exit 1 ;;
+esac

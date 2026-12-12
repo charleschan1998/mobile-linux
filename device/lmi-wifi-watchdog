@@ -1,0 +1,100 @@
+#!/bin/sh
+# lmi-wifi-watchdog —— WiFi 断线自动重连（常驻看门狗）
+#
+# 职责：周期性检查 wlan0，按三级故障恢复：
+#   1) 接口消失（驱动/固件崩）      -> 跑 lmi-wifi-on 重新上电初始化
+#   2) 接口在但未关联               -> 跑 lmi-wifi-connect 重连（连续 2 次未关联才动手，
+#                                      给 wpa_supplicant 自己的重连留时间）
+#   3) 已关联但没有 IP              -> 单独补一次 udhcpc
+#
+# 安全边界（重要）：
+#   - 只操作 wlan0，绝不碰 usb0，绝不启 DHCP 服务端
+#   - 不修改 /etc/resolv.conf 之外的任何全局配置
+#   - 失败指数退避，最长 5 分钟一次，不会把路由器刷爆
+#
+# 日志：/var/log/lmi-wifi-watchdog.log（超过 256KB 自动截断）
+
+LOG=/var/log/lmi-wifi-watchdog.log
+SECRET=/etc/lmi-wifi.secret
+INTERVAL=20          # 正常巡检间隔（秒）
+MAX_BACKOFF=300      # 退避上限（秒）
+START_DELAY=90       # 开机后延迟启动，等 wifi-boot 先跑完
+
+log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" >> "$LOG"
+}
+
+# 日志轮转：超过 256KB 清空（保留文件句柄有效）
+if [ -f "$LOG" ] && [ "$(wc -c < "$LOG" 2>/dev/null || echo 0)" -gt 262144 ]; then
+    : > "$LOG"
+fi
+
+log "watchdog start (pid $$, interval ${INTERVAL}s)"
+
+# 开机先让 lmi-wifi-boot 走完，避免抢跑导致双份 wpa_supplicant
+sleep "$START_DELAY"
+
+FAIL=0       # 连续失败次数（用于退避）
+MISS=0       # 连续"未关联"次数（防抖）
+
+while :; do
+    # 计算本轮等待时间：失败越多等越久
+    if [ "$FAIL" -le 0 ]; then
+        WAIT=$INTERVAL
+    else
+        WAIT=$((INTERVAL * FAIL))
+        [ "$WAIT" -gt "$MAX_BACKOFF" ] && WAIT=$MAX_BACKOFF
+    fi
+    sleep "$WAIT"
+
+    # --- 1. 接口不存在 ---
+    if [ ! -e /sys/class/net/wlan0 ]; then
+        log "FAIL: wlan0 missing -> lmi-wifi-on"
+        /usr/local/bin/lmi-wifi-on >>"$LOG" 2>&1
+        FAIL=$((FAIL + 1))
+        MISS=0
+        sleep 20
+        continue
+    fi
+
+    # --- 2. 未关联 ---
+    if ! iw dev wlan0 link 2>/dev/null | grep -q "^Connected to"; then
+        MISS=$((MISS + 1))
+        if [ "$MISS" -lt 2 ]; then
+            # 第一次发现未关联：可能是 wpa_supplicant 正在自己重连，先观察
+            log "WARN: wlan0 not associated (miss=$MISS), wait for supplicant"
+            continue
+        fi
+        log "FAIL: wlan0 not associated (miss=$MISS) -> reconnect"
+        if [ -f "$SECRET" ]; then
+            SSID=$(sed -n '1p' "$SECRET")
+            PSK=$(sed -n '2p' "$SECRET")
+            if [ -n "$SSID" ] && [ -n "$PSK" ]; then
+                /usr/local/bin/lmi-wifi-connect "$SSID" "$PSK" >>"$LOG" 2>&1
+            else
+                log "ERROR: $SECRET 内容不完整，跳过重连"
+            fi
+        else
+            log "ERROR: $SECRET 不存在，跳过重连"
+        fi
+        FAIL=$((FAIL + 1))
+        MISS=0
+        continue
+    fi
+
+    # --- 3. 已关联但无 IP ---
+    if ! ip -4 addr show wlan0 2>/dev/null | grep -q "inet "; then
+        log "FAIL: wlan0 associated but no IP -> udhcpc"
+        udhcpc -i wlan0 -n -q -t 5 -T 3 >>"$LOG" 2>&1
+        FAIL=$((FAIL + 1))
+        continue
+    fi
+
+    # --- 4. 一切正常 ---
+    if [ "$FAIL" -ne 0 ] || [ "$MISS" -ne 0 ]; then
+        log "RECOVERED: $(iw dev wlan0 link 2>/dev/null | grep -m1 '^Connected to'), \
+ip=$(ip -4 addr show wlan0 2>/dev/null | grep -o 'inet [0-9.]*' | head -1 | cut -d' ' -f2)"
+    fi
+    FAIL=0
+    MISS=0
+done

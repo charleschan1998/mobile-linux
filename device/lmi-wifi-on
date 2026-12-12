@@ -1,0 +1,77 @@
+#!/bin/sh
+# lmi-wifi-on —— 在无 Android 环境下启动 QCA6391 WiFi
+#
+# 关键点（2026-12-12 实测）：
+#   1) fs_ready 是「工厂冷启动校准」入口，不是正常开机路径，不要用
+#   2) 正常开机 = 往 /dev/wlan 写 "ON"，触发 hdd_driver_load()
+#      -> pld_register_driver() -> cnss_wlan_register_driver()
+#   3) host cap 里的 num_clients 必须为 1：设备树带 cnss-daemon-support，
+#      驱动会报 num_clients=2，固件因此永远不发 FW_READY。
+#      这里在触发前把 quirks 的 ENABLE_DAEMON_SUPPORT 位清掉（0x101 -> 0x1）
+#   4) 必须在写 ON 之前清 quirks，顺序不能反
+
+LOG=/var/log/lmi-wifi-on.log
+exec >>"$LOG" 2>&1
+echo "=== $(date) lmi-wifi-on start ==="
+
+# 0. 幂等保护：接口已存在就不重复初始化
+#    重复写 /dev/wlan 会再次触发 hdd_driver_load/probe，可能打断已有连接
+if [ -e /sys/class/net/wlan0 ]; then
+    echo "wlan0 already exists, skip init (idempotent)"
+    ip link set wlan0 up 2>/dev/null
+    exit 0
+fi
+
+# 1. 挂 debugfs（cnss debugfs 依赖）
+mountpoint -q /sys/kernel/debug || mount -t debugfs none /sys/kernel/debug
+
+# 2. 清 DAEMON_SUPPORT，保留 LINK_DOWN_SELF_RECOVERY
+if [ -e /sys/kernel/debug/cnss/control_params ]; then
+    echo "quirks 0x1" > /sys/kernel/debug/cnss/control_params
+    echo "quirks set to: $(grep -m1 '^quirks: 0x' /sys/kernel/debug/cnss/control_params)"
+else
+    echo "ERROR: /sys/kernel/debug/cnss/control_params 不存在"
+    exit 1
+fi
+
+# 2.5 设置 fwpath —— 关键！
+# qcacld 的 WLAN_INI_FILE 是相对路径 "wlan/qca_cld/WCNSS_qcom_cfg.ini"，
+# 会拼在 fwpath 后面。fwpath 默认为空 -> "/wlan/qca_cld/..." 不存在
+# -> cfg_parse 返回 QDF_STATUS_E_FAILURE -> qdf_status_to_os_return
+# 的 default 分支返回 -EPERM -> probe 失败 err=-1。
+if [ -w /sys/module/wlan/parameters/fwpath ]; then
+    echo /lib/firmware > /sys/module/wlan/parameters/fwpath
+    echo "fwpath = $(cat /sys/module/wlan/parameters/fwpath)"
+else
+    echo "WARN: fwpath 不可写"
+fi
+if [ ! -f /lib/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini ]; then
+    echo "WARN: /lib/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini 不存在"
+fi
+
+# 3. 确保 qrtr 名称服务在跑（QMI 建链前提）
+if ! pidof lmi-qrtr-ns >/dev/null 2>&1; then
+    echo "starting lmi-qrtr-ns"
+    setsid lmi-qrtr-ns </dev/null >/var/log/lmi-qrtr-ns.log 2>&1 &
+    sleep 1
+fi
+
+# 4. 触发驱动加载（这一步会同步等 FW_READY + qcacld probe，耗时数秒）
+echo "writing ON to /dev/wlan"
+echo ON > /dev/wlan
+echo "write rc=$?"
+
+# 5. 结果
+sleep 2
+echo "--- interfaces ---"
+ip link | grep -E "^[0-9]+: wlan"
+
+# 6. 拉起接口（供 wpa_supplicant 使用）
+if ip link show wlan0 >/dev/null 2>&1; then
+    ip link set wlan0 up
+    echo "wlan0 up: $(ip link show wlan0 | head -1 | grep -o 'state [A-Z]*')"
+fi
+
+echo "--- cnss state ---"
+cat /sys/kernel/debug/cnss/stats 2>/dev/null
+echo "=== $(date) lmi-wifi-on done ==="

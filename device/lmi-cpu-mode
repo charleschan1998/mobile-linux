@@ -1,0 +1,84 @@
+#!/bin/sh
+# lmi-cpu-mode —— CPU 功耗/性能档位切换
+#
+# 用法: lmi-cpu-mode [eco|balanced|perf|status]
+#
+# 实测功耗（电池放电，WiFi 连接 + SSH 会话，骁龙 865 / lmi）：
+#   eco       0.76 W   大核 940MHz   schedutil   预计续航 ~24h
+#   balanced  1.16 W   大核 1.8GHz   schedutil   预计续航 ~15h
+#   perf      1.98 W   全核满频      performance 预计续航 ~8h
+#
+# 说明：内核默认 performance（8 核全锁最高频），空载也满频烧电。
+#       eco/balanced 用 schedutil 按需降频，空闲时小核可到 300MHz。
+#
+# 持久化：/.lmi-setup.sh 开机时调用 `lmi-cpu-mode eco`
+
+MODE="${1:-status}"
+
+BIG_CORES="4 5 6 7"
+LITTLE_CORES="0 1 2 3"
+
+set_governor() {
+    for c in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+        [ -w "$c" ] && echo "$1" > "$c" 2>/dev/null
+    done
+}
+
+set_max() {
+    # $1 = 频率(Hz)，$2 = 核心列表（缺省=大核）
+    cores="${2:-$BIG_CORES}"
+    for p in $cores; do
+        f=/sys/devices/system/cpu/cpu$p/cpufreq/scaling_max_freq
+        [ -w "$f" ] && echo "$1" > "$f" 2>/dev/null
+    done
+}
+
+show_status() {
+    echo "=== lmi-cpu-mode status ==="
+    for p in 0 4 7; do
+        d=/sys/devices/system/cpu/cpu$p/cpufreq
+        g=$(cat "$d/scaling_governor" 2>/dev/null)
+        cur=$(cat "$d/scaling_cur_freq" 2>/dev/null)
+        max=$(cat "$d/scaling_max_freq" 2>/dev/null)
+        echo "cpu$p: $g cur=$((cur/1000))MHz max=$((max/1000))MHz"
+    done
+    V=$(cat /sys/class/power_supply/battery/voltage_now 2>/dev/null)
+    I=$(cat /sys/class/power_supply/battery/current_now 2>/dev/null)
+    ST=$(cat /sys/class/power_supply/battery/status 2>/dev/null)
+    CAP=$(cat /sys/class/power_supply/battery/capacity 2>/dev/null)
+    echo "battery: $ST ${CAP}% ${V}uV ${I}uA"
+    if [ "$ST" = "Discharging" ] && [ -n "$V" ] && [ -n "$I" ]; then
+        # I 为负表示充电，取绝对值
+        AI=$I; [ "$AI" -lt 0 ] && AI=$((-AI))
+        W=$(awk "BEGIN{printf \"%.2f\", $V*$AI/1e12}")
+        echo "power: ~${W} W"
+    fi
+}
+
+case "$MODE" in
+eco)
+    set_governor schedutil
+    set_max 940800
+    echo "mode=eco (0.76W, 大核 940MHz)"
+    ;;
+balanced)
+    set_governor schedutil
+    set_max 1804800
+    echo "mode=balanced (1.16W, 大核 1.8GHz)"
+    ;;
+perf)
+    set_governor performance
+    for p in $BIG_CORES; do
+        d=/sys/devices/system/cpu/cpu$p/cpufreq
+        [ -r "$d/cpuinfo_max_freq" ] && set_max "$(cat "$d/cpuinfo_max_freq")" "$p"
+    done
+    echo "mode=perf (1.98W, 全核满频)"
+    ;;
+status)
+    show_status
+    ;;
+*)
+    echo "用法: lmi-cpu-mode [eco|balanced|perf|status]" >&2
+    exit 1
+    ;;
+esac

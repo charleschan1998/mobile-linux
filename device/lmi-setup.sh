@@ -1,0 +1,215 @@
+#!/bin/sh
+# lmi rootfs 自愈配置（由 boot-safe.img 的 init 写入并执行）
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+PUB="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL0KQvhiOJgwYGOilFAnF+2jdj5n2tWNpMSpSQc6qLxa lmi-workbuddy"
+
+echo "[s] rootfs setup start"
+
+# 1) 修 fstab：/boot 指向的 UUID 在 lmi 上不存在，留着会让 openrc 的 mount 卡住
+if grep -qE '^[^#].*[[:space:]]/boot[[:space:]]' /etc/fstab 2>/dev/null; then
+    sed -i -E 's|^([^#].*[[:space:]]/boot[[:space:]].*)$|#\1|' /etc/fstab
+    echo "[s] fstab: /boot 行已注释"
+else
+    echo "[s] fstab: /boot 无需处理"
+fi
+
+# 2) authorized_keys（root + charleschan）
+addkey() {
+    u="$1"; home="$2"; uid="$3"; gid="$4"
+    [ -n "$home" ] || return 0
+    [ -d "$home" ] || mkdir -p "$home"
+    mkdir -p "$home/.ssh"
+    chmod 700 "$home/.ssh"
+    touch "$home/.ssh/authorized_keys"
+    grep -qF "$PUB" "$home/.ssh/authorized_keys" 2>/dev/null || echo "$PUB" >> "$home/.ssh/authorized_keys"
+    chmod 600 "$home/.ssh/authorized_keys"
+    chown -R "$uid:$gid" "$home/.ssh" 2>/dev/null
+    echo "[s] authorized_keys -> $u"
+}
+addkey root /root 0 0
+CH=$(awk -F: '$1=="charleschan"{print $6}' /etc/passwd)
+[ -n "$CH" ] && addkey charleschan "$CH" 10000 10000
+
+# 3) usb0 固定地址（172.16.42.1 给手机，172.16.42.2 给电脑）
+mkdir -p /etc/conf.d
+printf '%s\n' 'unudhcpd_opts="-i usb0 -s 172.16.42.1 -c 172.16.42.2"' > /etc/conf.d/unudhcpd.usb0
+echo "[s] /etc/conf.d/unudhcpd.usb0 已写"
+
+# 4) 让 NetworkManager 别接管 usb0（接管会把地址冲掉）
+mkdir -p /etc/NetworkManager/conf.d
+printf '%s\n' '[keyfile]' 'unmanaged-devices=interface-name:usb0' > /etc/NetworkManager/conf.d/99-ignore-usb0.conf
+echo "[s] NetworkManager 忽略 usb0 已写"
+
+# 5) 开机自愈脚本（local 服务在 default 运行级里，会被执行）
+mkdir -p /etc/local.d
+cat > /etc/local.d/lmi-usbnet.start <<'EOS'
+#!/bin/sh
+# 无屏 USB 网络自愈：usb0 不在就重建 gadget，地址丢了就补，telnetd 挂了就拉
+sleep 3
+G=/sys/kernel/config/usb_gadget/lmi
+if [ ! -e /sys/class/net/usb0 ] && [ -d /sys/kernel/config/usb_gadget ]; then
+    mkdir -p "$G"
+    echo 0x0525 > "$G/idVendor" 2>/dev/null
+    echo 0xa4a2 > "$G/idProduct" 2>/dev/null
+    echo 0x0100 > "$G/bcdDevice" 2>/dev/null
+    echo 0x0200 > "$G/bcdUSB" 2>/dev/null
+    mkdir -p "$G/strings/0x409"
+    echo lmi0001 > "$G/strings/0x409/serialnumber"
+    echo lmi > "$G/strings/0x409/manufacturer"
+    echo lmi > "$G/strings/0x409/product"
+    mkdir -p "$G/configs/c.1/strings/0x409"
+    echo usb > "$G/configs/c.1/strings/0x409/configuration"
+    mkdir -p "$G/functions/acm.GS0" "$G/functions/rndis.usb0"
+    ln -sf "$G/functions/acm.GS0" "$G/configs/c.1/" 2>/dev/null
+    ln -sf "$G/functions/rndis.usb0" "$G/configs/c.1/" 2>/dev/null
+    for u in /sys/class/udc/*; do
+        [ -e "$u" ] || continue
+        echo "$(basename "$u")" > "$G/UDC" 2>/dev/null
+        break
+    done
+    sleep 1
+fi
+ip addr add 172.16.42.1/24 dev usb0 2>/dev/null
+ip link set usb0 up 2>/dev/null
+
+# DHCP：rootfs 里有 unudhcpd（pmOS 自带），没有就退回 busybox 的 udhcpd
+if command -v unudhcpd >/dev/null 2>&1; then
+    ( while :; do unudhcpd -i usb0 -s 172.16.42.1 -c 172.16.42.2 2>/dev/null; sleep 2; done ) &
+else
+    cat > /tmp/udhcpd.conf <<'EOU'
+start 172.16.42.2
+end 172.16.42.2
+interface usb0
+max_leases 1
+lease_file /tmp/udhcpd.leases
+opt subnet 255.255.255.0
+# opt router 已移除：不下发默认网关，避免抢占 PC 的 WLAN 出口
+# opt dns 已移除：PC 使用自身网络的 DNS
+opt lease 86400
+EOU
+    touch /tmp/udhcpd.leases
+    ( while :; do udhcpd -f /tmp/udhcpd.conf 2>/dev/null; sleep 2; done ) &
+fi
+( while :; do telnetd -l /bin/sh 2>/dev/null; sleep 2; done ) &
+exit 0
+EOS
+chmod 755 /etc/local.d/lmi-usbnet.start
+echo "[s] /etc/local.d/lmi-usbnet.start 已写"
+
+# 6) dropbear host key（openrc 服务启动时本来也会生成，这里先备好省一次等待）
+mkdir -p /etc/dropbear /run
+if [ -x /usr/bin/dropbearkey ] && [ ! -f /etc/dropbear/dropbear_ed25519_host_key ]; then
+    dropbearkey -t ed25519 -f /etc/dropbear/dropbear_ed25519_host_key >/dev/null 2>&1 \
+        && echo "[s] dropbear host key 已生成"
+fi
+
+# 7) 立刻起 dropbear :22（-R 允许 host key 缺失时临时生成）
+if [ -x /usr/sbin/dropbear ]; then
+    pkill -x dropbear 2>/dev/null
+    /usr/sbin/dropbear -R -p 22 -P /run/dropbear.pid 2>&1 | tail -3
+    sleep 1
+    if pidof dropbear >/dev/null 2>&1; then echo "[s] dropbear OK :22"
+    else echo "[s] dropbear 起不来"; fi
+else
+    echo "[s] 没有 dropbear"
+fi
+
+# 8) openssh 备用 :2222（失败不影响 dropbear）
+if [ -x /usr/sbin/sshd ]; then
+    mkdir -p /run/sshd
+    [ -f /etc/ssh/ssh_host_ed25519_key ] || ssh-keygen -A >/dev/null 2>&1
+    /usr/sbin/sshd -p 2222 2>&1 | tail -3
+    sleep 1
+    if pidof sshd >/dev/null 2>&1; then echo "[s] sshd OK :2222"
+    else echo "[s] sshd 未起（不影响 dropbear）"; fi
+fi
+
+# 出网：默认路由指向 USB 对端（Windows 主机 172.16.42.2）
+if command -v ip >/dev/null 2>&1; then
+    ip route replace default via 172.16.42.2 dev usb0 2>/dev/null && echo "[s] 默认路由 -> 172.16.42.2"
+fi
+if [ ! -s /etc/resolv.conf ] || ! grep -q nameserver /etc/resolv.conf 2>/dev/null; then
+    printf 'nameserver 223.5.5.5
+nameserver 119.29.29.29
+' > /etc/resolv.conf
+    echo "[s] resolv.conf 已写入"
+fi
+
+# 回环接口（initramfs 默认没拉起 lo，Node/Python 访问 127.0.0.1 会超时）
+ip link set lo up 2>/dev/null && echo "[s] lo 已拉起"
+
+# cgroup v1 挂载（docker/runc 必需；initramfs 的 init 不做这件事）
+if ! grep -qs 'cgroup_root' /proc/mounts; then
+    mkdir -p /sys/fs/cgroup
+    mount -t tmpfs -o mode=755 cgroup_root /sys/fs/cgroup 2>/dev/null
+    for _s in cpuset cpu cpuacct blkio memory devices freezer pids net_cls net_prio perf_event; do
+        mkdir -p "/sys/fs/cgroup/$_s"
+        mount -t cgroup -o "$_s" cgroup "/sys/fs/cgroup/$_s" 2>/dev/null
+    done
+    echo "[s] cgroup v1 已挂载: $(ls /sys/fs/cgroup | tr '\n' ' ')"
+fi
+# 容器互通需要转发
+if [ -w /proc/sys/net/ipv4/ip_forward ]; then echo 1 > /proc/sys/net/ipv4/ip_forward; fi
+
+# Docker：OpenRC 在 chroot 环境里跑不起来（softlevel/sysfs 依赖链），直接起 dockerd
+if command -v dockerd >/dev/null 2>&1 && ! pgrep -x dockerd >/dev/null 2>&1; then
+    rm -f /var/run/docker.pid
+    setsid dockerd >/var/log/dockerd.log 2>&1 < /dev/null &
+    _n=0
+    while [ $_n -lt 30 ]; do
+        [ -S /var/run/docker.sock ] && break
+        sleep 1
+        _n=$((_n + 1))
+    done
+    if [ -S /var/run/docker.sock ]; then
+        echo "[s] dockerd 就绪: $(docker version --format '{{.Server.Version}}' 2>/dev/null)"
+    else
+        echo "[s] dockerd 启动失败，见 /var/log/dockerd.log"
+    fi
+fi
+
+# ==== 校时（放在最后：开机初网络未就绪，早跑必失败）====
+if [ -x /usr/local/bin/lmi-timesync ]; then
+    /usr/local/bin/lmi-timesync || echo "[s] 校时失败（不影响本地运行）"
+fi
+
+# ==== QRTR 名称服务 ====
+# QCA6390 固件的 QMI 通道依赖它；没有它 cnss 会卡在 "Timeout waiting for FW ready"
+if ! pgrep -f lmi-qrtr-ns >/dev/null 2>&1; then
+    setsid /usr/bin/lmi-qrtr-ns >/var/log/lmi-qrtr-ns.log 2>&1 < /dev/null &
+    echo "[s] lmi-qrtr-ns 已启动"
+fi
+
+# ==== WiFi（QCA6391）====
+# 必须在 qrtr-ns 之后；写 /dev/wlan 会同步等 FW_READY + qcacld probe（约 5-10s），
+# 放后台避免拖慢 SSH 就绪。
+if [ -x /usr/local/bin/lmi-wifi-on ]; then
+    setsid /usr/local/bin/lmi-wifi-on >/var/log/lmi-wifi-on.boot.log 2>&1 < /dev/null &
+    echo "[s] lmi-wifi-on 已在后台启动"
+    # 连上指定网络（凭据在 /etc/lmi-wifi.secret）
+    if [ -x /usr/local/bin/lmi-wifi-boot ]; then
+        setsid /usr/local/bin/lmi-wifi-boot >/dev/null 2>&1 < /dev/null &
+        echo "[s] lmi-wifi-boot 已在后台启动"
+    fi
+fi
+
+# ==== WiFi 断线自动重连看门狗 ====
+# 三级恢复：接口消失 -> lmi-wifi-on；未关联 -> lmi-wifi-connect；无 IP -> udhcpc
+# 内部延迟 90s 启动，等 wifi-boot 先完成，避免双份 wpa_supplicant
+if [ -x /usr/local/bin/lmi-wifi-watchdog ]; then
+    if ! pgrep -f lmi-wifi-watchdog >/dev/null 2>&1; then
+        setsid /usr/local/bin/lmi-wifi-watchdog >/dev/null 2>&1 < /dev/null &
+        echo "[s] lmi-wifi-watchdog 已在后台启动"
+    fi
+fi
+
+# ==== CPU 省电策略 ====
+# 内核默认 governor=performance（8 核全锁最高频），空载也满频烧电。
+# eco 档 = schedutil + 大核 940MHz，实测放电 0.76W（原始 1.98W），
+# 且 cpu-1-3 温度从 56C 降到 43C。需要性能时手动 `lmi-cpu-mode balanced|perf`
+if [ -x /usr/local/bin/lmi-cpu-mode ]; then
+    /usr/local/bin/lmi-cpu-mode eco
+    echo "[s] CPU 已切到 eco 档（0.76W）"
+fi
+
+echo "[s] rootfs setup done"

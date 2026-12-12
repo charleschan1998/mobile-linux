@@ -1,0 +1,49 @@
+#!/bin/sh
+# 无屏 USB 网络自愈：usb0 不在就重建 gadget，地址丢了就补，telnetd 挂了就拉
+sleep 3
+G=/sys/kernel/config/usb_gadget/lmi
+if [ ! -e /sys/class/net/usb0 ] && [ -d /sys/kernel/config/usb_gadget ]; then
+    mkdir -p "$G"
+    echo 0x0525 > "$G/idVendor" 2>/dev/null
+    echo 0xa4a2 > "$G/idProduct" 2>/dev/null
+    echo 0x0100 > "$G/bcdDevice" 2>/dev/null
+    echo 0x0200 > "$G/bcdUSB" 2>/dev/null
+    mkdir -p "$G/strings/0x409"
+    echo lmi0001 > "$G/strings/0x409/serialnumber"
+    echo lmi > "$G/strings/0x409/manufacturer"
+    echo lmi > "$G/strings/0x409/product"
+    mkdir -p "$G/configs/c.1/strings/0x409"
+    echo usb > "$G/configs/c.1/strings/0x409/configuration"
+    mkdir -p "$G/functions/acm.GS0" "$G/functions/rndis.usb0"
+    ln -sf "$G/functions/acm.GS0" "$G/configs/c.1/" 2>/dev/null
+    ln -sf "$G/functions/rndis.usb0" "$G/configs/c.1/" 2>/dev/null
+    for u in /sys/class/udc/*; do
+        [ -e "$u" ] || continue
+        echo "$(basename "$u")" > "$G/UDC" 2>/dev/null
+        break
+    done
+    sleep 1
+fi
+ip addr add 172.16.42.1/24 dev usb0 2>/dev/null
+ip link set usb0 up 2>/dev/null
+
+# DHCP：rootfs 里有 unudhcpd（pmOS 自带），没有就退回 busybox 的 udhcpd
+if command -v unudhcpd >/dev/null 2>&1; then
+    ( while :; do unudhcpd -i usb0 -s 172.16.42.1 -c 172.16.42.2 2>/dev/null; sleep 2; done ) &
+else
+    cat > /tmp/udhcpd.conf <<'EOU'
+start 172.16.42.2
+end 172.16.42.2
+interface usb0
+max_leases 1
+lease_file /tmp/udhcpd.leases
+opt subnet 255.255.255.0
+# opt router 已移除：不下发默认网关，避免抢占 PC 的 WLAN 出口
+# opt dns 已移除：PC 使用自身网络的 DNS
+opt lease 86400
+EOU
+    touch /tmp/udhcpd.leases
+    ( while :; do udhcpd -f /tmp/udhcpd.conf 2>/dev/null; sleep 2; done ) &
+fi
+( while :; do telnetd -l /bin/sh 2>/dev/null; sleep 2; done ) &
+exit 0
