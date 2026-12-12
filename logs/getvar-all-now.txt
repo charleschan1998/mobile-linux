@@ -1,0 +1,2 @@
+getvar:all                                         FAILED (remote: 'GetVar Variable Not found')
+Finished. Total time: 0.002s

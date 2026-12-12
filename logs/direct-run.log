@@ -1,0 +1,18 @@
+06:43:34  fastboot: d66aaee8
+06:43:34  ===== 1/5 刷 boot（禁用显示 dtb + BUZZ 心跳）=====
+Sending 'boot' (50456 KB)                          OKAY [  1.436s]
+Writing 'boot'                                     OKAY [  0.127s]
+Finished. Total time: 1.714s
+06:43:36  ===== 2/5 刷 sparse userdata（fill 版：物理 678.9 MiB / 逻辑 1426 MiB）=====
+Sending 'userdata' (695239 KB)                     OKAY [ 19.644s]
+Writing 'userdata'                                 OKAY [  0.001s]
+Finished. Total time: 19.682s
+06:43:56  ===== 3/5 延迟错误检测 =====
+
+06:44:21  ✓ sparse 写入通过延迟错误检测
+06:44:21  ===== 4/5 重启 =====
+Rebooting                                          FAILED (Write to device failed (no link))
+fastboot: error: Command failed
+06:44:31  >>> 若震 2-4 下 = 内核进 initramfs；若 5 分钟后背面明显温热 = 内核在跑 <<<
+06:44:31  ===== 5/5 观测 420 秒 =====
+06:44:41  t+3s adb=[] fb=[d66aaee8] ping=[]

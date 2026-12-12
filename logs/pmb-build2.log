@@ -1,0 +1,15 @@
+cp: cannot create regular file '/home/charleschan/.local/var/pmbootstrap/config_apk_keys/lmi-p1-known-good-kernel.rsa.pub': Permission denied
+keys now:
+alpine-devel@lists.alpinelinux.org-66ba20fe.rsa.pub
+build.postmarketos.org.rsa.pub
+pmos@local-6b19782b.rsa.pub
+total 17M
+-rw-r--r-- 1 charleschan charleschan 17M Dec  9 23:53 linux-xiaomi-lmi-4.19.325-r8.apk
+=== indexing local repo ===
+Find the latest version here: https://gitlab.nura.eco/nura/pmbootstrap/-/tags
+Your version: 3.13.0
+[92mChannel[0m: edge (pmaports: main, dirty)
+[92mDevice[0m:  xiaomi-lmi (aarch64)
+[92mUI[0m:      console
+[92msystemd[0m: no (openrc selected in pmbootstrap init)
+=== building device-xiaomi-lmi (aarch64) ===

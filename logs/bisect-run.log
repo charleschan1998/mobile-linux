@@ -1,0 +1,58 @@
+00:04:54  官方 boot.img  134217728 字节  md5=887fec13def2151022c6253b36d6c62d
+00:04:54  ===== 等待 fastboot 设备（最长 300s）=====
+00:04:54  t+1s 设备已进入 fastboot
+00:04:54  序列号 = d66aaee8
+00:04:54  product = lmi
+00:04:54  ===== 关键变量速查 =====
+00:04:54    battery-voltage = 3843
+00:04:55    battery-soc-ok = yes
+00:04:55    current-slot = current-slot                                FAILED (remote: 'GetVar Variable Not found')
+00:04:55    unlocked = yes
+00:04:55    secure = yes
+00:04:55    off-mode-charge = 0
+00:04:56    variant = SM8 UFS
+00:04:56    max-download-size = 805306368
+00:04:56  ===== getvar all 全量落盘 → /c/Users/85254/WorkBuddy/2026-12-09-20-01-45/bisect-getvar.txt =====
+00:04:56    行数 257
+(bootloader) token:VQEBHQEQLyHmVz0AAAAAAAAAAAAAAAMDbG1pAgRrg2T-
+(bootloader) hw-revision:20001
+(bootloader) unlocked:yes
+(bootloader) battery-soc-ok:yes
+(bootloader) battery-voltage:3831
+(bootloader) secure:yes
+(bootloader) serialno:d66aaee8
+00:04:56  ===== oem device-info =====
+(bootloader) Verity mode: true
+(bootloader) Device unlocked: true
+(bootloader) Device critical unlocked: true
+(bootloader) Charger screen enabled: false
+OKAY [  0.001s]
+Finished. Total time: 0.001s
+00:04:57  ===== 链路健康检查（5 次）=====
+00:04:57    1/5  OK  181ms
+00:04:57    2/5  OK  180ms
+00:04:58    3/5  OK  174ms
+00:04:58    4/5  OK  172ms
+00:04:58    5/5  OK  182ms
+00:04:58  ===== USB 设备基线快照 =====
+00:05:00    基线设备数 221
+00:05:00  ===== 刷入官方 boot.img =====
+Sending 'boot' (131072 KB)                         OKAY [  2.966s]
+Writing 'boot'                                     OKAY [  0.409s]
+Finished. Total time: 3.792s
+00:05:06  ===== reboot bootloader（清 ABL 保护态）=====
+Rebooting into bootloader                          OKAY [  0.001s]
+Finished. Total time: 0.001s
+00:05:14  t+2s 已重新枚举
+00:05:14  ===== fastboot reboot（正常引导官方内核）=====
+Rebooting                                          OKAY [  0.000s]
+Finished. Total time: 0.000s
+00:05:14  ===== 监控 180s：USB 新设备 / ping / telnet23 =====
+00:06:07  t+30s  ping=down telnet23=closed 新USB=no 仍在等…
+00:07:02  t+60s  ping=down telnet23=closed 新USB=no 仍在等…
+00:07:57  t+90s  ping=down telnet23=closed 新USB=no 仍在等…
+00:08:52  t+120s  ping=down telnet23=closed 新USB=no 仍在等…
+00:09:47  t+150s  ping=down telnet23=closed 新USB=no 仍在等…
+00:10:42  t+180s  ping=down telnet23=closed 新USB=no 仍在等…
+00:10:46  ===== 结论 =====
+00:10:46  180s 内无任何新 USB 设备、无 ping —— 官方内核也没跑起来，问题不在镜像本身

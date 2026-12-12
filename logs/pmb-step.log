@@ -1,0 +1,7 @@
+is_default_channel = yes
+--- status ---
+[23:37:37] [91mERROR:[0m pmaports dir not found: /home/charleschan/.local/var/pmbootstrap/cache_git/pmaports[0m
+[23:37:37] Did you run 'pmbootstrap init'?[0m
+--- index ---
+[23:37:37] [91mERROR:[0m pmaports dir not found: /home/charleschan/.local/var/pmbootstrap/cache_git/pmaports[0m
+[23:37:37] Did you run 'pmbootstrap init'?[0m

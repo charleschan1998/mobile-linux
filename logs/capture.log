@@ -1,0 +1,8 @@
+=== 等 fastboot ===
+OK(27s): d66aaee8	fastboot
+=== RAM 启动 OrangeFox ===
+Sending 'boot.img' (131072 KB)                     OKAY [  3.032s]
+Booting                                            OKAY [  0.116s]
+Finished. Total time: 3.219s
+=== 等 adb ===
+NO_ADB

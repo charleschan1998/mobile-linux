@@ -1,0 +1,10 @@
+=== 等待 fastboot（最多 4 分钟）===
+OK(42s): d66aaee8	fastboot
+=== 刷入带心跳的 boot ===
+Sending 'boot' (50456 KB)                          OKAY [  1.187s]
+Writing 'boot'                                     OKAY [  0.117s]
+Finished. Total time: 1.449s
+=== 重启 ===
+Rebooting                                          OKAY [  0.000s]
+Finished. Total time: 0.001s
+REBOOT_SENT

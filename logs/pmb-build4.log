@@ -1,0 +1,19 @@
+=== STEP A: zap native chroot (修复挂载状态) ===
+[00:14:06] Remove /home/charleschan/.local/var/pmbootstrap/chroot_native? (y/n) [n]: y[0m
+[00:14:06] Remove /home/charleschan/.local/var/pmbootstrap/images_netboot? (y/n) [n]: y[0m
+[00:14:06] % rm -rf /home/charleschan/.local/var/pmbootstrap/images_netboot[0m
+=== STEP B: index ===
+[00:14:10] [91mERROR:[0m Command failed (exit code 1): (native) % cd /mnt/pmbootstrap/packages/edge/aarch64; busybox su pmos -c HTTPS_PROXY='' HTTP_PROXY='' http_proxy='' https_proxy='' HOME=/home/pmos sh -c 'apk -q index --output APKINDEX.tar.gz_ --description '"'"'2026-12-10 00:14:09.905961'"'"' --rewrite-arch aarch64 *.apk' ; abuild-sign APKINDEX.tar.gz_ ; mv APKINDEX.tar.gz_ APKINDEX.tar.gz ;[0m
+[00:14:10] See also: <https://nura.eco/troubleshooting>[0m
+
+Run 'pmbootstrap log' for details.
+
+Before you report this error, ensure that pmbootstrap is up to date.
+Find the latest version here: https://gitlab.nura.eco/nura/pmbootstrap/-/tags
+Your version: 3.13.0
+[92mChannel[0m: edge (pmaports: main, dirty)
+[92mDevice[0m:  xiaomi-lmi (aarch64)
+[92mUI[0m:      console
+[92msystemd[0m: no (openrc selected in pmbootstrap init)
+=== STEP C: APKINDEX 校验 ===
+NO_APKINDEX

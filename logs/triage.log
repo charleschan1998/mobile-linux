@@ -1,0 +1,13 @@
+=== 等待 fastboot（最多 3 分钟）===
+OK: d66aaee8	fastboot
+=== getvar ===
+product: lmi
+Finished. Total time: 0.002s
+unlocked: yes
+Finished. Total time: 0.002s
+getvar:current-slot                                FAILED (remote: 'GetVar Variable Not found')
+Finished. Total time: 0.003s
+=== RAM 启动原厂 boot（零写入）===
+Sending 'boot.img' (131072 KB)                     FAILED (Write to device failed in SendBuffer() (Too many links))
+fastboot: error: Command failed
+TRIAGE_STARTED

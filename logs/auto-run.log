@@ -1,0 +1,17 @@
+05:49:32  ===== 等待 fastboot 出现（最长 15 分钟，每秒探测）=====
+05:49:47  t+13s  发现 fastboot 设备: d66aaee8
+05:49:47  ===== STEP A: 电池与分区状态 =====
+05:49:47    battery-voltage = battery-voltage: 4415
+05:49:47    battery-soc = getvar:battery-soc                                 FAILED (remote: 'GetVar Variable Not found')
+05:49:47    battery-temperature = getvar:battery-temperature                         FAILED (remote: 'GetVar Variable Not found')
+05:49:47    battery-status = getvar:battery-status                              FAILED (remote: 'GetVar Variable Not found')
+05:49:47    product = product: lmi
+05:49:48    variant = variant: SM8 UFS
+05:49:48    current-slot = getvar:current-slot                                FAILED (remote: 'GetVar Variable Not found')
+05:49:48    slot-count = getvar:slot-count                                  FAILED (remote: 'GetVar Variable Not found')
+05:49:48    slot-successful:a = getvar:slot-successful:a                           FAILED (remote: 'GetVar Variable Not found')
+05:49:48    slot-successful:b = getvar:slot-successful:b                           FAILED (remote: 'GetVar Variable Not found')
+05:49:48    secure = secure: yes
+05:49:48    erase = getvar:erase                                       FAILED (remote: 'GetVar Variable Not found')
+05:49:49    解析: 电压=4416mV 电量=0%
+05:49:49  电量不足（电压<3.7V 或 电量<15%），不启动内核。请继续充电。

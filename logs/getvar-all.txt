@@ -1,0 +1,257 @@
+(bootloader) crc:1
+(bootloader) DP:0xFF
+(bootloader) token:VQEBHQEQpzxGjCztXojZlZUXyp860wMDbG1pAgRrg2T-
+(bootloader) cpuid:0x6b8364fe
+(bootloader) parallel-download-flash:yes
+(bootloader) anti:1
+(bootloader) hw-revision:20001
+(bootloader) unlocked:yes
+(bootloader) off-mode-charge:0
+(bootloader) charger-screen-enabled:0
+(bootloader) battery-soc-ok:yes
+(bootloader) battery-voltage:4415
+(bootloader) version-baseband:
+(bootloader) version-bootloader:
+(bootloader) erase-block-size: 0x1000
+(bootloader) logical-block-size: 0x1000
+(bootloader) variant:SM8 UFS
+(bootloader) partition-type:mdm1m9kefsc:raw
+(bootloader) partition-size:mdm1m9kefsc: 0x100000
+(bootloader) partition-type:mdm1m9kefs2:raw
+(bootloader) partition-size:mdm1m9kefs2: 0x800000
+(bootloader) partition-type:mdm1m9kefs1:raw
+(bootloader) partition-size:mdm1m9kefs1: 0x800000
+(bootloader) partition-type:mdm1m9kefs3:raw
+(bootloader) partition-size:mdm1m9kefs3: 0x800000
+(bootloader) partition-type:bk51:raw
+(bootloader) partition-size:bk51: 0xC0000
+(bootloader) partition-type:fsc:raw
+(bootloader) partition-size:fsc: 0x20000
+(bootloader) partition-type:fsg:raw
+(bootloader) partition-size:fsg: 0x200000
+(bootloader) partition-type:modemst2:raw
+(bootloader) partition-size:modemst2: 0x200000
+(bootloader) partition-type:modemst1:raw
+(bootloader) partition-size:modemst1: 0x200000
+(bootloader) partition-type:ALIGN_TO_128K_2:raw
+(bootloader) partition-size:ALIGN_TO_128K_2: 0x1A000
+(bootloader) partition-type:imagefvbak:raw
+(bootloader) partition-size:imagefvbak: 0x200000
+(bootloader) partition-type:imagefv:raw
+(bootloader) partition-size:imagefv: 0x200000
+(bootloader) partition-type:mdtpsecappbak:raw
+(bootloader) partition-size:mdtpsecappbak: 0x400000
+(bootloader) partition-type:mdtpsecapp:raw
+(bootloader) partition-size:mdtpsecapp: 0x400000
+(bootloader) partition-type:bk45:raw
+(bootloader) partition-size:bk45: 0x3400000
+(bootloader) partition-type:mdtpbak:raw
+(bootloader) partition-size:mdtpbak: 0x2000000
+(bootloader) partition-type:mdtp:raw
+(bootloader) partition-size:mdtp: 0x2000000
+(bootloader) partition-type:modem:raw
+(bootloader) partition-size:modem: 0x1C000000
+(bootloader) partition-type:boot:raw
+(bootloader) partition-size:boot: 0x8000000
+(bootloader) partition-type:dsp:raw
+(bootloader) partition-size:dsp: 0x4000000
+(bootloader) partition-type:logo:raw
+(bootloader) partition-size:logo: 0x4000000
+(bootloader) partition-type:dtbo:raw
+(bootloader) partition-size:dtbo: 0x2000000
+(bootloader) partition-type:gsort:raw
+(bootloader) partition-size:gsort: 0x1000000
+(bootloader) partition-type:hypbak:raw
+(bootloader) partition-size:hypbak: 0x800000
+(bootloader) partition-type:hyp:raw
+(bootloader) partition-size:hyp: 0x800000
+(bootloader) partition-type:spunvm:raw
+(bootloader) partition-size:spunvm: 0x2000000
+(bootloader) partition-type:tzbak:raw
+(bootloader) partition-size:tzbak: 0x400000
+(bootloader) partition-type:tz:raw
+(bootloader) partition-size:tz: 0x400000
+(bootloader) partition-type:ablbak:raw
+(bootloader) partition-size:ablbak: 0x200000
+(bootloader) partition-type:abl:raw
+(bootloader) partition-size:abl: 0x200000
+(bootloader) partition-type:uefisecappbak:raw
+(bootloader) partition-size:uefisecappbak: 0x200000
+(bootloader) partition-type:uefisecapp:raw
+(bootloader) partition-size:uefisecapp: 0x200000
+(bootloader) partition-type:dip:raw
+(bootloader) partition-size:dip: 0x100000
+(bootloader) partition-type:bluetooth:raw
+(bootloader) partition-size:bluetooth: 0x100000
+(bootloader) partition-type:keymasterbak:raw
+(bootloader) partition-size:keymasterbak: 0x100000
+(bootloader) partition-type:keymaster:raw
+(bootloader) partition-size:keymaster: 0x100000
+(bootloader) partition-type:cmnlib64bak:raw
+(bootloader) partition-size:cmnlib64bak: 0x100000
+(bootloader) partition-type:cmnlib64:raw
+(bootloader) partition-size:cmnlib64: 0x100000
+(bootloader) partition-type:cmnlibbak:raw
+(bootloader) partition-size:cmnlibbak: 0x100000
+(bootloader) partition-type:cmnlib:raw
+(bootloader) partition-size:cmnlib: 0x100000
+(bootloader) partition-type:bk43:raw
+(bootloader) partition-size:bk43: 0x3A0000
+(bootloader) partition-type:vbmeta_odm:raw
+(bootloader) partition-size:vbmeta_odm: 0x20000
+(bootloader) partition-type:vbmeta_product:raw
+(bootloader) partition-size:vbmeta_product: 0x20000
+(bootloader) partition-type:vbmeta_vendor:raw
+(bootloader) partition-size:vbmeta_vendor: 0x20000
+(bootloader) partition-type:uefivarstore:raw
+(bootloader) partition-size:uefivarstore: 0x80000
+(bootloader) partition-type:aopbak:raw
+(bootloader) partition-size:aopbak: 0x80000
+(bootloader) partition-type:aop:raw
+(bootloader) partition-size:aop: 0x80000
+(bootloader) partition-type:devcfgbak:raw
+(bootloader) partition-size:devcfgbak: 0x40000
+(bootloader) partition-type:devcfg:raw
+(bootloader) partition-size:devcfg: 0x40000
+(bootloader) partition-type:bk42:raw
+(bootloader) partition-size:bk42: 0x40000
+(bootloader) partition-type:storsec:raw
+(bootloader) partition-size:storsec: 0x20000
+(bootloader) partition-type:vbmeta_system:raw
+(bootloader) partition-size:vbmeta_system: 0x20000
+(bootloader) partition-type:vbmeta:raw
+(bootloader) partition-size:vbmeta: 0x20000
+(bootloader) partition-type:featenablerbak:raw
+(bootloader) partition-size:featenablerbak: 0x20000
+(bootloader) partition-type:featenabler:raw
+(bootloader) partition-size:featenabler: 0x20000
+(bootloader) partition-type:limits-cdsp:raw
+(bootloader) partition-size:limits-cdsp: 0x8000
+(bootloader) partition-type:limits:raw
+(bootloader) partition-size:limits: 0x8000
+(bootloader) partition-type:secdata:raw
+(bootloader) partition-size:secdata: 0x8000
+(bootloader) partition-type:sec:raw
+(bootloader) partition-size:sec: 0x8000
+(bootloader) partition-type:msadp:raw
+(bootloader) partition-size:msadp: 0x40000
+(bootloader) partition-type:apdp:raw
+(bootloader) partition-size:apdp: 0x40000
+(bootloader) partition-type:qupfwbak:raw
+(bootloader) partition-size:qupfwbak: 0x20000
+(bootloader) partition-type:qupfw:raw
+(bootloader) partition-size:qupfw: 0x20000
+(bootloader) partition-type:multiimgqtibak:raw
+(bootloader) partition-size:multiimgqtibak: 0x8000
+(bootloader) partition-type:multiimgqti:raw
+(bootloader) partition-size:multiimgqti: 0x8000
+(bootloader) partition-type:multiimgoembak:raw
+(bootloader) partition-size:multiimgoembak: 0x8000
+(bootloader) partition-type:multiimgoem:raw
+(bootloader) partition-size:multiimgoem: 0x8000
+(bootloader) partition-type:bk41:raw
+(bootloader) partition-size:bk41: 0x1A000
+(bootloader) partition-type:mdmddr:raw
+(bootloader) partition-size:mdmddr: 0x100000
+(bootloader) partition-type:bk32:raw
+(bootloader) partition-size:bk32: 0x200000
+(bootloader) partition-type:ddr:raw
+(bootloader) partition-size:ddr: 0x200000
+(bootloader) partition-type:bk31:raw
+(bootloader) partition-size:bk31: 0x100000
+(bootloader) partition-type:cdt:raw
+(bootloader) partition-size:cdt: 0x20000
+(bootloader) partition-type:ALIGN_TO_128K_1:raw
+(bootloader) partition-size:ALIGN_TO_128K_1: 0x1A000
+(bootloader) partition-type:xbl_config_5bak:raw
+(bootloader) partition-size:xbl_config_5bak: 0x175000
+(bootloader) partition-type:xbl_config_4bak:raw
+(bootloader) partition-size:xbl_config_4bak: 0x80000
+(bootloader) partition-type:xbl_5bak:raw
+(bootloader) partition-size:xbl_5bak: 0x700000
+(bootloader) partition-type:xbl_4bak:raw
+(bootloader) partition-size:xbl_4bak: 0x700000
+(bootloader) partition-type:xbl_config_5:raw
+(bootloader) partition-size:xbl_config_5: 0x175000
+(bootloader) partition-type:xbl_config_4:raw
+(bootloader) partition-size:xbl_config_4: 0x80000
+(bootloader) partition-type:xbl_5:raw
+(bootloader) partition-size:xbl_5: 0x700000
+(bootloader) partition-type:xbl_4:raw
+(bootloader) partition-size:xbl_4: 0x700000
+(bootloader) partition-type:userdata:f2fs
+(bootloader) partition-size:userdata: 0x1AC07FB000
+(bootloader) partition-type:bk010:raw
+(bootloader) partition-size:bk010: 0x2000000
+(bootloader) partition-type:super:raw
+(bootloader) partition-size:super: 0x220000000
+(bootloader) partition-type:cust:raw
+(bootloader) partition-size:cust: 0x40000000
+(bootloader) partition-type:exaid:raw
+(bootloader) partition-size:exaid: 0x18000000
+(bootloader) partition-type:cache:ext4
+(bootloader) partition-size:cache: 0x18000000
+(bootloader) partition-type:recovery:raw
+(bootloader) partition-size:recovery: 0x8000000
+(bootloader) partition-type:mtdblk:raw
+(bootloader) partition-size:mtdblk: 0x2000000
+(bootloader) partition-type:minidump:raw
+(bootloader) partition-size:minidump: 0x6000000
+(bootloader) partition-type:rawdump:raw
+(bootloader) partition-size:rawdump: 0x8000000
+(bootloader) partition-type:logdump:raw
+(bootloader) partition-size:logdump: 0x4000000
+(bootloader) partition-type:persistbak:raw
+(bootloader) partition-size:persistbak: 0x4000000
+(bootloader) partition-type:persist:raw
+(bootloader) partition-size:persist: 0x4000000
+(bootloader) partition-type:bk09:raw
+(bootloader) partition-size:bk09: 0x2000000
+(bootloader) partition-type:splash:raw
+(bootloader) partition-size:splash: 0x2000000
+(bootloader) partition-type:bk08:raw
+(bootloader) partition-size:bk08: 0xF00000
+(bootloader) partition-type:metadata:ext4
+(bootloader) partition-size:metadata: 0x1000000
+(bootloader) partition-type:oem_misc1:raw
+(bootloader) partition-size:oem_misc1: 0x100000
+(bootloader) partition-type:devinfo:raw
+(bootloader) partition-size:devinfo: 0x1000000
+(bootloader) partition-type:oops:raw
+(bootloader) partition-size:oops: 0x1000000
+(bootloader) partition-type:bk07:raw
+(bootloader) partition-size:bk07: 0x800000
+(bootloader) partition-type:logfs:raw
+(bootloader) partition-size:logfs: 0x800000
+(bootloader) partition-type:bk06:raw
+(bootloader) partition-size:bk06: 0x800000
+(bootloader) partition-type:misc:raw
+(bootloader) partition-size:misc: 0x400000
+(bootloader) partition-type:bk05:raw
+(bootloader) partition-size:bk05: 0x200000
+(bootloader) partition-type:frp:raw
+(bootloader) partition-size:frp: 0x80000
+(bootloader) partition-type:keystore:raw
+(bootloader) partition-size:keystore: 0x80000
+(bootloader) partition-type:bk04:raw
+(bootloader) partition-size:bk04: 0x80000
+(bootloader) partition-type:bk03:raw
+(bootloader) partition-size:bk03: 0x40000
+(bootloader) partition-type:bk02:raw
+(bootloader) partition-size:bk02: 0x20000
+(bootloader) partition-type:bk01:raw
+(bootloader) partition-size:bk01: 0x8000
+(bootloader) partition-type:dbg:raw
+(bootloader) partition-size:dbg: 0x8000
+(bootloader) partition-type:ssd:raw
+(bootloader) partition-size:ssd: 0x8000
+(bootloader) partition-type:switch:raw
+(bootloader) partition-size:switch: 0x2000
+(bootloader) secure:yes
+(bootloader) serialno:d66aaee8
+(bootloader) product:lmi
+(bootloader) is-userspace:no
+(bootloader) max-download-size:805306368
+(bootloader) kernel:uefi
+all: 
+Finished. Total time: 0.021s

@@ -1,0 +1,20 @@
+05:50:04  fastboot 设备: d66aaee8
+05:50:04  ===== 下发 fastboot boot images/boot-buzz.img =====
+  Sending 'boot.img' (50456 KB)                      OKAY [  1.177s]
+  Booting                                            OKAY [  0.116s]
+  Finished. Total time: 1.330s
+05:50:05  ✓ 镜像已下发（若返回 OKAY，说明引导器已接收并从 RAM 启动）
+05:50:05  >>> 接下来 ~20 秒内手机会震 4 下，间隔约 1 秒。请留意 <<<
+05:50:05  开始 150 秒观测：fastboot/adb 每 1 秒，PnP(0525) 每 15 秒
+05:50:11  t+1s  adb=[] fb=[????????????;]
+05:50:14  t+3s  adb=[] fb=[]
+05:50:52  t+30s  心跳 已枚举
+05:51:34  t+60s  心跳 已枚举
+05:52:15  t+90s  心跳 已枚举
+05:52:56  t+120s  心跳 已枚举
+05:53:38  t+150s  心跳 已枚举
+05:53:39  ===== 结论 =====
+05:53:39  USB_ENUM_OK —— 内核起来了。
+  List of devices attached
+  
+05:53:39  若枚举为 0525a4a2，则是 pmOS RNDIS，下一步配 172.16.42.2 并 ssh charleschan@172.16.42.1

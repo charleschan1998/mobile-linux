@@ -1,0 +1,27 @@
+23:44:52  镜像 /c/Users/85254/WorkBuddy/2026-12-09-20-01-45/images/boot-diag-avb.img  134217728 字节  md5=fe0e874ba45f91dfe62a100529f28c62
+23:44:52  ===== 等待 fastboot 设备（最长 1800s）=====
+23:45:25  t+30s 仍在等待…
+23:46:00  t+60s 仍在等待…
+23:46:19  t+77s 设备已进入 fastboot
+23:46:19  序列号 = d66aaee8
+23:46:19  product = lmi
+23:46:19  ===== 链路健康检查（5 次）=====
+23:46:20    1/5  OK  153ms
+23:46:20    2/5  OK  151ms
+23:46:20    3/5  OK  152ms
+23:46:21    4/5  OK  165ms
+23:46:21    5/5  OK  152ms
+23:46:21  ===== 刷入 boot（128MiB）=====
+Sending 'boot' (131072 KB)                         OKAY [  2.984s]
+Writing 'boot'                                     OKAY [  0.372s]
+Finished. Total time: 3.751s
+23:46:27  ===== 回读校验 =====
+23:46:27  ===== reboot bootloader（清 ABL 保护态）=====
+Rebooting into bootloader                          OKAY [  0.000s]
+Finished. Total time: 0.000s
+23:46:35  ===== 等待重新枚举 =====
+23:46:35  t+2s 已重新枚举
+23:46:36  ===== fastboot reboot（正常引导）=====
+Rebooting                                          OKAY [  0.000s]
+Finished. Total time: 0.000s
+23:46:36  已发出正常引导指令，请观察 USB 枚举

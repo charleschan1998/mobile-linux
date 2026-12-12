@@ -1,0 +1,28 @@
+
+################ [0] 清理残留挂载/进程 @ 16:55:49 ################
+/mnt/c/Users/85254/WorkBuddy/2026-12-09-20-01-45/run-all.sh: line 16:   412 Killed                  sudo pkill -9 -f "apk.static --progress-fd" 2> /dev/null
+remained mounts: 0
+
+################ [1] 构建预打包内核 linux-xiaomi-lmi (不编译源码) @ 16:55:49 ################
+[00:55:50] Building [94m1[0m package[0m
+[00:55:50]    [94m*[0m edge/linux-xiaomi-lmi[0m
+[00:55:50] [93m=> (1/1)[0m [94medge/linux-xiaomi-lmi[0m: Installing dependencies[0m
+[00:55:51] (native) install ccache-cross-symlinks abuild gcc-aarch64 g++-aarch64 crossdirect[0m
+[01:31:41] [93m=>[0m [94medge/linux-xiaomi-lmi[0m: Building package (cross compiling: crossdirect)[0m
+[01:31:42] [94mNOTE:[0m The failed command's output is above the ^^^ line in the log file: /home/charleschan/.local/var/pmbootstrap/log.txt[0m
+[01:31:42] [91mERROR:[0m Couldn't build aarch64/linux-xiaomi-lmi-4.19.325-r9.apk![0m
+
+Run 'pmbootstrap log' for details.
+--- repo ---
+total 0
+
+################ [2] 生成本地仓库索引 @ 17:31:42 ################
+
+Before you report this error, ensure that pmbootstrap is up to date.
+Find the latest version here: https://gitlab.nura.eco/nura/pmbootstrap/-/tags
+Your version: 3.13.0
+[92mChannel[0m: edge (pmaports: main, dirty)
+[92mDevice[0m:  xiaomi-lmi (aarch64)
+[92mUI[0m:      console
+[92msystemd[0m: no (openrc selected in pmbootstrap init)
+NO_APKINDEX -> 停止

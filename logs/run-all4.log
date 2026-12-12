@@ -1,0 +1,24 @@
+
+################ [0] 修权限 + 清理残留 @ 17:33:33 ################
+drwxr-xr-x 3 12345 12345 4096 Dec 10 00:15 /home/charleschan/.local/var/pmbootstrap/packages
+/mnt/c/Users/85254/WorkBuddy/2026-12-09-20-01-45/run-all2.sh: line 19:  2296 Killed                  sudo pkill -9 -f "apk.static --progress-fd" 2> /dev/null
+remained mounts: 0
+
+################ [1] 构建预打包内核 linux-xiaomi-lmi (不编译源码) @ 17:33:33 ################
+[01:33:34] Building [94m1[0m package[0m
+[01:33:34]    [94m*[0m edge/linux-xiaomi-lmi[0m
+[01:33:34] [93m=> (1/1)[0m [94medge/linux-xiaomi-lmi[0m: Installing dependencies[0m
+[01:33:35] (native) install ccache-cross-symlinks abuild gcc-aarch64 g++-aarch64 crossdirect[0m
+[01:33:35] [93m=>[0m [94medge/linux-xiaomi-lmi[0m: Building package (cross compiling: crossdirect)[0m
+[01:33:40] [94mNOTE:[0m The failed command's output is above the ^^^ line in the log file: /home/charleschan/.local/var/pmbootstrap/log.txt[0m
+[01:33:40] [91mERROR:[0m Couldn't build aarch64/linux-xiaomi-lmi-4.19.325-r9.apk![0m
+
+Run 'pmbootstrap log' for details.
+--- repo ---
+total 4.0K
+-rw-r--r-- 1 12345 12345 876 Dec 10 01:32 APKINDEX.tar.gz
+
+################ [2] 生成本地仓库索引 @ 17:33:40 ################
+[01:33:40] [94mNOTE:[0m chroot is still active (use 'pmbootstrap shutdown' as necessary)[0m
+[01:33:40] [92mDONE![0m[0m
+INDEX_MISSING_KERNEL -> 停止，避免它去编译内核

@@ -1,0 +1,12 @@
+06:01:04  ===== 等 fastboot =====
+06:01:27  fastboot: d66aaee8  电压=4408mV
+06:01:27  ===== 刷 OrangeFox 到 boot 分区 =====
+  Sending 'boot' (131072 KB)                         OKAY [  3.081s]
+  Writing 'boot'                                     OKAY [  0.427s]
+  Finished. Total time: 3.870s
+06:01:31  --- 刷完立刻看设备管理器（此时应仍为 fastboot）---
+06:01:33  ===== 正常 reboot =====
+  Rebooting                                          OKAY [  0.001s]
+  Finished. Total time: 0.001s
+06:01:34  ===== 300 秒三重观测 =====
+06:01:34      (adb / fastboot / 设备管理器 PnP，每 5 秒看一次 PnP)

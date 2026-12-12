@@ -1,0 +1,41 @@
+06:26:22  ===== 目标镜像 1495269376 字节 (1426 MiB) =====
+06:26:22  ===== 0/4 校正 boot-nodisp.img 的 dtb_size 字段 =====
+dtb_size: 874445 -> 874434 (实际 FDT)
+06:26:22  ===== 1/4 等 fastboot（最长 5 分钟）=====
+06:26:22  fastboot: d66aaee8
+06:26:23  ===== 2/4 刷 userdata（-S 128M 分块，共约 12 块）=====
+Invalid sparse file format at header magic
+Sending sparse 'userdata' 1/6 (128573 KB)          OKAY [  3.056s]
+Writing 'userdata'                                 OKAY [  0.000s]
+Sending sparse 'userdata' 2/6 (131070 KB)          OKAY [ 24.963s]
+Writing 'userdata'                                 OKAY [  0.000s]
+Sending sparse 'userdata' 3/6 (120685 KB)          OKAY [  3.010s]
+Writing 'userdata'                                 OKAY [  0.000s]
+Sending sparse 'userdata' 4/6 (128264 KB)          OKAY [  3.260s]
+Writing 'userdata'                                 OKAY [  0.000s]
+Sending sparse 'userdata' 5/6 (130644 KB)          OKAY [  3.361s]
+Writing 'userdata'                                 OKAY [  0.001s]
+Sending sparse 'userdata' 6/6 (55676 KB)           OKAY [  3.069s]
+Writing 'userdata'                                 OKAY [  0.000s]
+Finished. Total time: 41.492s
+06:27:04    userdata 刷写结束
+06:27:04  ===== 3/4 刷 boot（禁用显示 dtb + BUZZ 心跳）=====
+Sending 'boot' (50456 KB)                          OKAY [  1.192s]
+Writing 'boot'                                     OKAY [  0.114s]
+Finished. Total time: 10.004s
+06:27:14  ===== 4/4 重启并观测 420 秒 =====
+Rebooting                                          OKAY [  0.000s]
+Finished. Total time: 0.000s
+06:27:15  >>> 如果成功，手机会震 2-4 下（BUZZ 1 进 initramfs / BUZZ 4 switch_root / 上游自带一次）<<<
+06:27:17  t+3s adb=[] fb=[] ping=[]
+06:28:24  t+60s 心跳 adb=[] fb=[] ping=[]
+06:29:34  t+120s 心跳 adb=[] fb=[] ping=[]
+06:30:44  t+180s 心跳 adb=[] fb=[] ping=[]
+06:31:54  t+240s 心跳 adb=[] fb=[] ping=[]
+06:33:04  t+300s 心跳 adb=[] fb=[] ping=[]
+06:34:14  t+360s 心跳 adb=[] fb=[] ping=[]
+06:35:24  t+420s 心跳 adb=[] fb=[] ping=[]
+06:35:27  ===== 观测结束 =====
+06:35:27  adb: [List of devices attached  ]
+06:35:27  fb : []
+06:35:28  ping 172.16.42.1 = 不通

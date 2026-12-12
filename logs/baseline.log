@@ -1,0 +1,14 @@
+=== 等待 fastboot（最多 5 分钟）===
+OK(57s): d66aaee8	fastboot
+=== 1) 恢复原厂 boot ===
+Sending 'boot' (131072 KB)                         OKAY [  3.067s]
+Writing 'boot'                                     OKAY [  0.416s]
+Finished. Total time: 3.848s
+=== 2) 清 userdata（让 MIUI 自己格式化）===
+******** Did you mean to fastboot format this f2fs partition?
+Erasing 'userdata'                                 OKAY [  0.341s]
+Finished. Total time: 0.352s
+=== 3) 重启到系统 ===
+Rebooting                                          OKAY [  0.000s]
+Finished. Total time: 0.001s
+BASELINE_REBOOT_SENT

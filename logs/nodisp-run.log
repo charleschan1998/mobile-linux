@@ -1,0 +1,21 @@
+06:16:48  ===== 等 fastboot（最长 10 分钟）=====
+06:17:21  t+30s 等 fastboot…
+06:17:23  fastboot: d66aaee8  电压=4407mV
+06:17:23  ===== 1/2 刷 boot（禁用显示的设备树 + BUZZ 心跳）=====
+  Sending 'boot' (50456 KB)                          OKAY [  1.179s]
+  Writing 'boot'                                     OKAY [  0.116s]
+  Finished. Total time: 1.443s
+06:17:25  ===== 2/2 刷 userdata（pmOS 根分区，1.4G，耐心）=====
+  Invalid sparse file format at header magic
+  Sending sparse 'userdata' 1/1 (694915 KB)          OKAY [ 16.540s]
+  Writing 'userdata'                                 OKAY [  0.001s]
+  Finished. Total time: 17.485s
+06:17:42  ===== 重启 =====
+  Rebooting                                          OKAY [ 45.288s]
+  Finished. Total time: 45.289s
+06:18:28  >>> 如果这轮成功，手机应震 2 次左右（BUZZ 1 + switch_root）<<<
+06:18:28  ===== 300 秒检测：adb / fastboot / ping 172.16.42.1 =====
+06:18:28  t+1s  adb=[] fb=[] 
+06:19:42  t+50s  心跳 三通道全空
+06:20:57  t+100s  心跳 三通道全空
+06:22:12  t+150s  心跳 三通道全空

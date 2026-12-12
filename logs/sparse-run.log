@@ -1,0 +1,18 @@
+06:36:59  ===== 1/5 等 fastboot（最长 10 分钟，请按 音量减+电源 15 秒）=====
+06:37:00  fastboot: d66aaee8  (4413)
+06:37:00  ===== 2/5 确认 sparse 镜像合法 =====
+  images/xiaomi-lmi.sparse.img  711922252 字节 (678.9 MiB)
+  magic=ed26ff3a (需 ed26ff3a)  blk=4096  total_blks=365056  chunks=3622
+  => 逻辑展开后 = 1495269376 字节 (1426.0 MiB)
+06:37:00  ===== 3/5 刷 userdata（sparse，完整 1426 MiB）=====
+Sending 'userdata' (695236 KB)                     OKAY [ 16.277s]
+Writing 'userdata'                                 OKAY [  0.000s]
+Finished. Total time: 16.287s
+06:37:16  ===== 4/5 刷 boot（禁用显示 dtb + BUZZ 心跳）=====
+Sending 'boot' (50456 KB)                          FAILED (remote: 'Error: Last flash failed : Invalid Parameter')
+fastboot: error: Command failed
+06:37:17  ===== 5/5 重启并观测 420 秒 =====
+Rebooting                                          OKAY [  0.000s]
+Finished. Total time: 0.000s
+06:37:17  >>> 手机若震 2-4 下 = 内核进了 initramfs；若明显发热 = 内核在跑 <<<
+06:37:19  t+3s adb=[] fb=[] ping=[]

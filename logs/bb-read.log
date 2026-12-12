@@ -1,0 +1,41 @@
+22:31:49  镜像 boot-diag.img  52955085 字节  md5=a33052e9ca6569f046b989142b20515b
+22:31:49  ===== 等待 fastboot 设备（最长 1800s）=====
+22:32:22      t+30s 仍在等待…
+22:32:31      发现: d66aaee8  (t+38s)
+22:32:31  ===== product 核对 =====
+22:32:31      product = lmi
+22:32:31  ===== 链路健康（5 次只读 getvar）=====
+22:32:31      第1次 OK 147ms (1/5)
+22:32:33      第2次 OK 145ms (2/5)
+22:32:34      第3次 OK 141ms (3/5)
+22:32:35      第4次 OK 147ms (4/5)
+22:32:37      第5次 OK 144ms (5/5)
+22:32:38  ===== 内存引导 diag 镜像（不写分区）=====
+    | Sending 'boot.img' (51713 KB)                      OKAY [  1.189s]
+    | Booting                                            OKAY [  0.115s]
+    | Finished. Total time: 1.326s
+22:32:39      -> 引导已下发
+22:32:39  ===== 等 telnet 23（最长 180s）=====
+22:32:56      t+7s telnet 就绪
+22:32:56  ===== 读黑匣子 =====
+
+$ cat /sys/class/block/sde50/uevent 2>&1 | head -4
+cat /sys/class/block/sde50/uevent 2>&1 | head -4; echo __MK_$(echo DONE)
+MAJOR=259
+MINOR=53
+DEVNAME=sde50
+DEVTYPE=partition
+~ # [6n
+
+$ dd if=/dev/sde50 bs=4096 skip=25600 count=1 2>/dev/null | strings | head -40
+dd if=/dev/sde50 bs=4096 skip=25600 count=1 2>/dev/null | strings | head -40
+
+; echo __MK_$(echo DONE)
+~ # [6n
+
+$ dd if=/dev/sde50 bs=4096 skip=25601 count=1 2>/dev/null | strings | head -40
+dd if=/dev/sde50 bs=4096 skip=25601 count=1 2>/dev/null | strings | head -40
+
+; echo __MK_$(echo DONE)
+~ # [6n
+22:32:58  ########## 完成 ##########

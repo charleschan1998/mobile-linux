@@ -1,0 +1,62 @@
+=== deviceinfo 刷机分区定义 ===
+deviceinfo_flash_method="fastboot"
+deviceinfo_flash_fastboot_partition_rootfs="userdata"
+deviceinfo_generate_bootimg="true"
+deviceinfo_flash_pagesize="4096"
+deviceinfo_bootimg_qcdt="false"
+deviceinfo_flash_offset_dtb="0x01f00000"
+deviceinfo_flash_offset_base="0x00000000"
+deviceinfo_flash_offset_kernel="0x00008000"
+deviceinfo_flash_offset_ramdisk="0x01000000"
+deviceinfo_flash_offset_second="0x00000000"
+deviceinfo_flash_offset_tags="0x00000100"
+
+=== 清掉上次的 --split 产物 ===
+total 0
+
+=== install（合并镜像 --no-split，密码 lmi2026） ===
+[01:40:50] (native) mount /dev/installp2 to /mnt/install[0m
+[01:40:50] (native) install e2fsprogs[0m
+[01:40:50] (native) format /dev/installp1 (pmOS_boot, ext2)[0m
+[01:40:50] (native) create /etc/fstab[0m
+[01:40:50] (rootfs_xiaomi-lmi) mkinitfs[0m
+[01:40:54] [92m*** (4/4) FILL INSTALL BLOCKDEVICE ***[0m
+[01:40:54] (native) copy rootfs_xiaomi-lmi to /mnt/install/[0m
+[01:40:59] [0m
+[01:40:59] [92m*** FLASHING INFORMATION ***[0m
+[01:40:59] Run the following to flash your installation to the target device:[0m
+[01:40:59] * pmbootstrap flasher flash_rootfs[0m
+[01:40:59]   Flashes the generated rootfs image to your device:[0m
+[01:40:59]   /home/charleschan/.local/var/pmbootstrap/chroot_native/home/pmos/rootfs/xiaomi-lmi.img[0m
+[01:40:59]   ([94mNOTE:[0m This file has a partition table, which contains /boot and / subpartitions. That way we don't need to change the partition layout on your device.)[0m
+[01:40:59] * pmbootstrap flasher flash_kernel[0m
+[01:40:59]   Flashes the kernel + initramfs to your device:[0m
+[01:40:59]   /home/charleschan/.local/var/pmbootstrap/chroot_rootfs_xiaomi-lmi/boot[0m
+[01:40:59]   ([94mNOTE:[0m fastboot also supports booting the kernel/initramfs directly without flashing. Use 'pmbootstrap flasher boot' to do that.)[0m
+[01:40:59] * If the above steps do not work, you can also create symlinks to the generated files with 'pmbootstrap export' and flash outside of pmbootstrap.[0m
+[01:40:59] [0m
+[01:40:59] [92m*** SSH DAEMON INFORMATION ***[0m
+[01:40:59] SSH daemon is enabled (disable with --no-sshd).[0m
+[01:40:59] Login as 'charleschan' with the password given during installation.[0m
+[01:40:59] [0m
+[01:40:59] [92m*** FIREWALL INFORMATION ***[0m
+[01:40:59] Firewall is disabled (--no-firewall).[0m
+[01:40:59] For more information: https://nura.eco/firewall[0m
+[01:40:59] [0m
+[01:40:59] [94mNOTE:[0m chroot is still active (use 'pmbootstrap shutdown' as necessary)[0m
+[01:40:59] [92mDONE![0m[0m
+install_rc=0
+
+=== 收集 ===
+/home/charleschan/.local/var/pmbootstrap/chroot_native/home/pmos/rootfs/xiaomi-lmi.img
+copied xiaomi-lmi.img
+copied boot-android.img
+
+total 1.5G
+-rwxrwxrwx 1 charleschan charleschan  51M Dec 10 01:41 boot-android.img
+-rwxrwxrwx 1 charleschan charleschan 1.4G Dec 10 01:41 xiaomi-lmi.img
+--- boot-android.img
+/mnt/c/Users/85254/WorkBuddy/2026-12-09-20-01-45/images/boot-android.img: Android bootimg, kernel (0x8000), ramdisk (0x1000000), page size: 4096, cmdline (androidboot.hardware=qcom androidboot.console=ttyMSM0 androidboot.memcg=1 lpm_levels.sleep_disabled=1 msm_rtb.filter=0x237 serv)
+--- xiaomi-lmi.img
+/mnt/c/Users/85254/WorkBuddy/2026-12-09-20-01-45/images/xiaomi-lmi.img: DOS/MBR boot sector; partition 1 : ID=0xee, start-CHS (0x0,0,2), end-CHS (0x3ff,255,63), startsector 1, 365055 sectors, extended partition table (last)
+DONE @ 17:41:04

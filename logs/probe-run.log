@@ -1,0 +1,26 @@
+22:28:51  镜像 boot-probe.img  52957184 字节
+22:28:51       md5=5c0adcd2c4dfa2e9cb10fcdf810720e4
+22:28:52  ===== 等待 fastboot 设备（最长 1800s）=====
+22:28:52      发现: d66aaee8  (t+1s)
+22:28:52  ===== product 核对 =====
+22:28:52      product = lmi
+22:28:52  ===== 链路健康（5 次只读 getvar）=====
+22:28:52      第1次 OK 159ms (1/5)
+22:28:54      第2次 OK 151ms (2/5)
+22:28:55      第3次 OK 141ms (3/5)
+22:28:56      第4次 OK 150ms (4/5)
+22:28:58      第5次 OK 144ms (5/5)
+22:28:59  ===== 电量 / 电压 =====
+    battery-voltage: 3807
+22:28:59  ===== 刷入探针镜像 =====
+22:28:59  --- flash boot  (fastboot flash boot /c/Users/85254/WorkBuddy/2026-12-09-20-01-45/images/boot-probe.img)
+    | Sending 'boot' (51716 KB)                          OKAY [  1.208s]
+    | Writing 'boot'                                     OKAY [  0.119s]
+    | Finished. Total time: 1.479s
+22:29:01      -> 成功
+22:29:01  ===== 重启 =====
+22:29:01  --- reboot  (fastboot reboot)
+    | Rebooting                                          OKAY [  0.000s]
+    | Finished. Total time: 0.001s
+22:29:01      -> 成功
+22:29:02  ########## 刷写完成，观察 USB ##########

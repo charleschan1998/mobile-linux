@@ -1,0 +1,21 @@
+[23:27:29] Location of the 'work' path. Multiple chroots (native, device arch, device rootfs) will be created in there.[0m
+[23:27:29] [1mWork path [/home/charleschan/.local/var/pmbootstrap][0m: [23:27:29] Location of the 'pmaports' path, containing package definitions.[0m
+[23:27:29] [1mpmaports path [/home/charleschan/.local/var/pmbootstrap/cache_git/pmaports][0m: [23:27:29] Setting up the native chroot and cloning the package build recipes (pmaports)...[0m
+[23:27:29] Clone git repository: https://gitlab.nura.eco/nura/pmaports.git[0m
+Cloning into '/home/charleschan/.local/var/pmbootstrap/cache_git/pmaports'...
+error: RPC failed; curl 92 HTTP/2 stream 5 was not closed cleanly: INTERNAL_ERROR (err 2)
+error: 6147 bytes of body are still expected
+fetch-pack: unexpected disconnect while reading sideband packet
+fatal: early EOF
+fatal: fetch-pack: invalid index-pack output
+[23:37:27] [94mNOTE:[0m The failed command's output is above the ^^^ line in the log file: /home/charleschan/.local/var/pmbootstrap/log.txt[0m
+[23:37:27] [91mERROR:[0m Command failed (exit code 128): % git clone --depth=1 https://gitlab.nura.eco/nura/pmaports.git /home/charleschan/.local/var/pmbootstrap/cache_git/pmaports[0m
+[23:37:27] See also: <https://nura.eco/troubleshooting>[0m
+[23:37:27] [91mERROR:[0m pmaports dir not found: /home/charleschan/.local/var/pmbootstrap/cache_git/pmaports[0m
+[23:37:27] Did you run 'pmbootstrap init'?[0m
+
+Run 'pmbootstrap log' for details.
+
+Before you report this error, ensure that pmbootstrap is up to date.
+Find the latest version here: https://gitlab.nura.eco/nura/pmbootstrap/-/tags
+Your version: 3.13.0

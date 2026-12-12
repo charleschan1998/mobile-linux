@@ -1,0 +1,20 @@
+05:55:29  ===== 等 fastboot =====
+05:55:29  fastboot: d66aaee8   电压=4411mV
+05:55:29  ===== 刷 OrangeFox 到 recovery 分区 =====
+  Sending 'recovery' (131072 KB)                     OKAY [  3.118s]
+  Writing 'recovery'                                 OKAY [  0.430s]
+  Finished. Total time: 3.563s
+05:55:33  flash 返回码: 0
+05:55:33  ===== 重启进 recovery（三种写法依次尝试）=====
+  [A] Rebooting into recovery                            OKAY [  0.002s]
+  [A] Finished. Total time: 0.003s
+05:55:35  ===== 240 秒盯 adb / fastboot =====
+05:55:36  t+1s  adb=[] fb=[]
+05:56:25  t+40s  心跳 无adb
+05:57:15  t+80s  心跳 无adb
+05:58:05  t+120s  心跳 无adb
+05:58:55  t+160s  心跳 无adb
+05:59:45  t+200s  心跳 无adb
+06:00:35  t+240s  心跳 无adb
+06:00:36  ===== 结论: NO_ADB —— 刷 recovery + 正常重启后仍无 adb =====
+06:00:36  说明这台机器当前无法启动任何内核 → 硬件级问题（供电/显示子系统）

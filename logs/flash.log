@@ -1,0 +1,15 @@
+=== 设备 ===
+d66aaee8	fastboot
+=== 刷 boot（Android boot.img 51M）===
+Sending 'boot' (52104 KB)                          OKAY [  1.220s]
+Writing 'boot'                                     OKAY [  0.126s]
+Finished. Total time: 1.506s
+=== 刷 userdata（GPT 镜像 1.4G，慢）===
+Invalid sparse file format at header magic
+Sending sparse 'userdata' 1/1 (694915 KB)          OKAY [ 16.524s]
+Writing 'userdata'                                 OKAY [  0.000s]
+Finished. Total time: 17.370s
+=== 重启 ===
+Rebooting                                          OKAY [ 45.398s]
+Finished. Total time: 45.398s
+FLASH_DONE

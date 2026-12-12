@@ -1,0 +1,20 @@
+06:39:28  ===== 1/5 等 fastboot（最长 10 分钟）=====
+06:39:59  fastboot: d66aaee8
+06:39:59  ===== 2/5 刷 boot =====
+Sending 'boot' (50456 KB)                          FAILED (Write to device failed in SendBuffer() (Too many links))
+fastboot: error: Command failed
+06:39:59  ===== 3/5 刷 sparse userdata（fill 版，物理 678.9 MiB / 逻辑 1426 MiB）=====
+< waiting for any device >
+Sending 'userdata' (695239 KB)                     OKAY [ 16.283s]
+Writing 'userdata'                                 OKAY [  0.001s]
+Finished. Total time: 16.323s
+06:40:19  ===== 延迟错误检测（发 getvar，看是否报 Last flash failed）=====
+partition-size:userdata:  0x1AC07FB000
+Finished. Total time: 44.771s
+06:41:04  ✓ sparse 写入通过延迟错误检测
+06:41:04  ===== 4/5 重启 =====
+Rebooting                                          OKAY [  0.000s]
+Finished. Total time: 0.000s
+06:41:04  >>> 若震 2-4 下 = 内核进 initramfs；若 5 分钟后明显发热 = 内核在跑 <<<
+06:41:04  ===== 5/5 观测 420 秒 =====
+06:41:05  t+3s adb=[] fb=[] ping=[]

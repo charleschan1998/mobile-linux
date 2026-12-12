@@ -1,0 +1,17 @@
+00:21:17  ===== 冷启动监视 v2（最长 300s）=====
+00:21:17  telnet 23 = 生命线 / ssh 22 = 目标
+00:21:53  t+15s  ping=up telnet=open ssh=closed  断电已观测=0
+00:21:57  t+16s  ★ 断电后重新起来  telnet23=closed  ssh22=closed
+00:21:57    telnet 有、SSH 没有 —— 从 telnet 进去查 dropbear
+Traceback (most recent call last):
+  File "C:\Users\85254\WorkBuddy\2026-12-09-20-01-45\lmi_raw.py", line 12, in <module>
+    t = Telnet(timeout=10)
+  File "C:\Users\85254\WorkBuddy\2026-12-09-20-01-45\lmi_telnet.py", line 26, in __init__
+    self.s = socket.create_connection((host, port), timeout=timeout)
+             ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\85254\.workbuddy\binaries\python\versions\3.13.12\Lib\socket.py", line 868, in create_connection
+    raise exceptions[0]
+  File "C:\Users\85254\.workbuddy\binaries\python\versions\3.13.12\Lib\socket.py", line 853, in create_connection
+    sock.connect(sa)
+    ~~~~~~~~~~~~^^^^
+TimeoutError: timed out

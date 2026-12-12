@@ -1,0 +1,18 @@
+06:52:46  ===== 步骤0 设备 =====
+06:52:46  设备: d66aaee8
+06:52:46  ===== 步骤1 刷 boot-buzz.img（原始 dtb，仅 BUZZ 心跳）=====
+Sending 'boot' (50456 KB)                          OKAY [  1.438s]
+Writing 'boot'                                     OKAY [  0.120s]
+Finished. Total time: 1.704s
+Sending 'boot' (50456 KB)                          OKAY [  1.428s]
+Writing 'boot'                                     OKAY [  0.133s]
+Finished. Total time: 1.704s
+06:52:50  ✓ boot 刷写成功
+06:52:50  ===== 步骤2 reboot =====
+Rebooting                                          OKAY [  0.000s]
+Finished. Total time: 0.000s
+06:52:51  ✓ reboot OKAY
+06:52:51  ===== 步骤3 只等 40 秒（判据：任何手机 VID 出现在 PnP）=====
+06:53:37  t+32s 仍无任何手机设备
+06:53:38  ===== 结论 =====
+06:53:39  40 秒内零枚举 → 这个组合也起不来

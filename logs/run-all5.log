@@ -1,0 +1,109 @@
+
+################ [0] 修权限 + 清理残留 @ 17:34:03 ################
+drwxr-xr-x 3 12345 12345 4096 Dec 10 00:15 /home/charleschan/.local/var/pmbootstrap/packages
+/mnt/c/Users/85254/WorkBuddy/2026-12-09-20-01-45/run-all2.sh: line 19:  3822 Killed                  sudo pkill -9 -f "apk.static --progress-fd" 2> /dev/null
+remained mounts: 0
+
+################ [1] 构建预打包内核 linux-xiaomi-lmi (不编译源码) @ 17:34:03 ################
+[01:34:03] Building [94m1[0m package[0m
+[01:34:03]    [94m*[0m edge/linux-xiaomi-lmi[0m
+[01:34:03] [93m=> (1/1)[0m [94medge/linux-xiaomi-lmi[0m: Installing dependencies[0m
+[01:34:03] Initializing aarch64 buildroot[0m
+[01:34:04] Register qemu binfmt (aarch64)[0m
+[01:34:04] (buildroot_aarch64) Creating chroot[0m
+[01:34:06] (buildroot_aarch64) install abuild apk-tools build-base ccache git pigz[0m
+[01:34:07] (native) install ccache-cross-symlinks abuild gcc-aarch64 g++-aarch64 crossdirect[0m
+[01:34:08] [93m=>[0m [94medge/linux-xiaomi-lmi[0m: Building package (cross compiling: crossdirect)[0m
+[01:34:14] [93m=>[0m [94medge/linux-xiaomi-lmi[0m: Done![0m
+[01:34:14] [93m=>[0m [92mFinished building packages[0m
+[01:34:14] [94mNOTE:[0m chroot is still active (use 'pmbootstrap shutdown' as necessary)[0m
+[01:34:14] [92mDONE![0m[0m
+--- repo ---
+total 17M
+-rw-r--r-- 1 12345 12345 1.1K Dec 10 01:34 APKINDEX.tar.gz
+-rw-r--r-- 1 12345 12345  17M Dec 10 01:34 linux-xiaomi-lmi-4.19.325-r9.apk
+
+################ [2] 生成本地仓库索引 @ 17:34:14 ################
+[01:34:14] [94mNOTE:[0m chroot is still active (use 'pmbootstrap shutdown' as necessary)[0m
+[01:34:14] [92mDONE![0m[0m
+INDEX_OK
+
+################ [3] 构建设备包 device-xiaomi-lmi @ 17:34:14 ################
+[01:34:15] Building [94m1[0m package[0m
+[01:34:15]    [94m*[0m edge/device-xiaomi-lmi[0m
+[01:34:15] [93m=> (1/1)[0m [94medge/device-xiaomi-lmi[0m: Installing dependencies[0m
+[01:34:16] (native) install ccache-cross-symlinks abuild gcc-aarch64 g++-aarch64 crossdirect[0m
+[01:34:16] (buildroot_aarch64) install devicepkg-dev[0m
+[01:34:20] [93m=>[0m [94medge/device-xiaomi-lmi[0m: Building package (cross compiling: crossdirect)[0m
+[01:34:28] [93m=>[0m [94medge/device-xiaomi-lmi[0m: Done![0m
+[01:34:28] [93m=>[0m [92mFinished building packages[0m
+[01:34:28] [94mNOTE:[0m chroot is still active (use 'pmbootstrap shutdown' as necessary)[0m
+[01:34:28] [92mDONE![0m[0m
+total 17M
+-rw-r--r-- 1 12345 12345 1.4K Dec 10 01:34 APKINDEX.tar.gz
+-rw-r--r-- 1 12345 12345 348K Dec 10 01:34 device-xiaomi-lmi-1-r146.apk
+-rw-r--r-- 1 12345 12345  17M Dec 10 01:34 linux-xiaomi-lmi-4.19.325-r9.apk
+
+################ [4] install（生成 boot.img + rootfs 镜像，密码 lmi2026，关闭防火墙） @ 17:34:28 ################
+[01:34:34] [92m*** (2/4) CREATE DEVICE ROOTFS ("xiaomi-lmi") ***[0m
+[01:34:34] (rootfs_xiaomi-lmi) Creating chroot[0m
+[01:34:37] (rootfs_xiaomi-lmi) install postmarketos-base device-xiaomi-lmi postmarketos-ui-console openssh-server vim htop iw wpa_supplicant postmarketos-base-nofde font-droid sudo-rs lang font-twemoji font-droid-nonlatin[0m
+[01:39:24] (rootfs_xiaomi-lmi) install postmarketos-mkinitfs[0m
+[01:39:24] (rootfs_xiaomi-lmi) mkinitfs[0m
+[01:39:28]  [92m*** SET LOGIN PASSWORD FOR: 'charleschan' ***[0m
+[01:39:29] Keyboard config for locale "C.UTF-8" cannot be provided[0m
+[01:39:29] [92m*** (3/4) PREPARE INSTALL BLOCKDEVICE ***[0m
+[01:39:30] (native) create xiaomi-lmi-boot.img (512M)[0m
+[01:39:30] (native) create xiaomi-lmi-root.img (914M)[0m
+[01:39:30] (native) mount /dev/installp1 (xiaomi-lmi-boot.img)[0m
+[01:39:30] (native) mount /dev/installp2 (xiaomi-lmi-root.img)[0m
+[01:39:30] (native) install e2fsprogs[0m
+[01:39:31] (native) format /dev/installp2 (pmOS_root, ext4)[0m
+[01:39:31] (native) mount /dev/installp2 to /mnt/install[0m
+[01:39:31] (native) install e2fsprogs[0m
+[01:39:31] (native) format /dev/installp1 (pmOS_boot, ext2)[0m
+[01:39:32] (native) create /etc/fstab[0m
+[01:39:32] (rootfs_xiaomi-lmi) mkinitfs[0m
+[01:39:35] [92m*** (4/4) FILL INSTALL BLOCKDEVICE ***[0m
+[01:39:35] (native) copy rootfs_xiaomi-lmi to /mnt/install/[0m
+[01:39:41] [0m
+[01:39:41] [92m*** FLASHING INFORMATION ***[0m
+[01:39:41] Run the following to flash your installation to the target device:[0m
+[01:39:41] * pmbootstrap flasher flash_kernel[0m
+[01:39:41]   Flashes the kernel + initramfs to your device:[0m
+[01:39:41]   /home/charleschan/.local/var/pmbootstrap/chroot_rootfs_xiaomi-lmi/boot[0m
+[01:39:41]   ([94mNOTE:[0m fastboot also supports booting the kernel/initramfs directly without flashing. Use 'pmbootstrap flasher boot' to do that.)[0m
+[01:39:41] * If the above steps do not work, you can also create symlinks to the generated files with 'pmbootstrap export' and flash outside of pmbootstrap.[0m
+[01:39:41] [0m
+[01:39:41] [92m*** SSH DAEMON INFORMATION ***[0m
+[01:39:41] SSH daemon is enabled (disable with --no-sshd).[0m
+[01:39:41] Login as 'charleschan' with the password given during installation.[0m
+[01:39:41] [0m
+[01:39:41] [92m*** FIREWALL INFORMATION ***[0m
+[01:39:41] Firewall is disabled (--no-firewall).[0m
+[01:39:41] For more information: https://nura.eco/firewall[0m
+[01:39:41] [0m
+[01:39:41] [94mNOTE:[0m chroot is still active (use 'pmbootstrap shutdown' as necessary)[0m
+[01:39:41] [92mDONE![0m[0m
+install_rc=0
+
+################ [5] 收集镜像并拷到 Windows @ 17:39:41 ################
+--- 查找镜像 ---
+/home/charleschan/.local/var/pmbootstrap/chroot_rootfs_xiaomi-lmi/boot/boot.img
+/home/charleschan/.local/var/pmbootstrap/chroot_native/mnt/rootfs_xiaomi-lmi/boot/boot.img
+/home/charleschan/.local/var/pmbootstrap/chroot_native/home/pmos/rootfs/xiaomi-lmi-boot.img
+/home/charleschan/.local/var/pmbootstrap/chroot_native/home/pmos/rootfs/xiaomi-lmi-root.img
+/home/charleschan/.local/var/pmbootstrap/chroot_buildroot_aarch64/native/home/pmos/rootfs/xiaomi-lmi-boot.img
+/home/charleschan/.local/var/pmbootstrap/chroot_buildroot_aarch64/native/home/pmos/rootfs/xiaomi-lmi-root.img
+copied xiaomi-lmi-boot.img
+copied xiaomi-lmi-root.img
+copied xiaomi-lmi-boot.img
+copied xiaomi-lmi-root.img
+total 1.4G
+-rwxrwxrwx 1 charleschan charleschan 512M Dec 10 01:39 xiaomi-lmi-boot.img
+-rwxrwxrwx 1 charleschan charleschan 914M Dec 10 01:39 xiaomi-lmi-root.img
+a0f4177f8fc871b3 /mnt/c/Users/85254/WorkBuddy/2026-12-09-20-01-45/images/xiaomi-lmi-boot.img
+5f638300993f5985 /mnt/c/Users/85254/WorkBuddy/2026-12-09-20-01-45/images/xiaomi-lmi-root.img
+
+################ [6] 结束 @ 17:39:57 ################
+ALL_STEPS_DONE @ 17:39:57

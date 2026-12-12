@@ -1,0 +1,14 @@
+00:17:19  ===== 冷启动监视开始（最长 300s）=====
+00:17:20  判定：telnet 23 通 → BCB 修复成功，分区引导打通
+00:17:40  t+15s  ping=down telnet=closed  断电已观测=1
+00:17:48  t+19s  ★★★ telnet 恢复（断电后重新起来）
+----RAW-START----
+cat /proc/uptime ; echo __END__$?
+11.58 66.21
+__END__0
+~ # [6n
+----RAW-END---- hit=True
+----RAW-START----
+cat /proc/cmdline | tr ' ' '\n' | grep dtbo_idx ; echo __END__$?
+
+----RAW-END---- hit=True

@@ -1,0 +1,20 @@
+06:13:32  ===== 等 fastboot（最长 10 分钟）=====
+06:13:55  fastboot: d66aaee8（fastboot 通道确认可用）
+06:13:55  ===== 顺便把上次没刷成功的 recovery 补上 =====
+Sending 'recovery' (131072 KB)                     OKAY [  3.078s]
+Writing 'recovery'                                 OKAY [  0.420s]
+Finished. Total time: 3.508s
+06:13:58  recovery 还原成功
+06:13:58  ===== oem device-info =====
+  (bootloader) Verity mode: true
+  (bootloader) Device unlocked: true
+  (bootloader) Device critical unlocked: true
+  (bootloader) Charger screen enabled: false
+  OKAY [  0.000s]
+  Finished. Total time: 0.000s
+06:13:59  ===== 尝试进 EDL =====
+06:13:59    fastboot oem edl  ->  OKAY [  0.000s] Finished. Total time: 0.000s 
+06:13:59    ★ 该命令被接受
+06:13:59  ===== 等待 20 秒让设备复位进 EDL =====
+06:14:19  adb=[]  fastboot=[]
+06:14:19  ===== 完成。下一步用设备管理器确认是否出现 9008 =====

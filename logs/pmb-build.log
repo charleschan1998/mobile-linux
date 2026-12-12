@@ -1,0 +1,20 @@
+########## STEP 1: index (建 native chroot + 本地包索引) ##########
+[23:39:30] Initializing x86_64 buildroot[0m
+[23:39:30] Update package index for x86_64 (4 file(s))[0m
+[23:39:54] Download http://cdn.alpinelinux.org/edge/main/x86_64/apk-tools-static-3.0.11-r0.apk[0m
+[23:40:09] (native) Creating chroot[0m
+[23:41:19] (native) install abuild apk-tools build-base ccache git pigz[0m
+[23:47:54] (native) generate abuild keys[0m
+[23:47:55] [94mNOTE:[0m chroot is still active (use 'pmbootstrap shutdown' as necessary)[0m
+[23:47:55] [92mDONE![0m[0m
+index_rc=0
+
+########## STEP 2: build device-xiaomi-lmi ##########
+[23:47:55] Zapping buildroots (running in strict mode by default, use --lax to skip zap)[0m
+[23:47:59] Update package index for aarch64 (4 file(s))[0m
+[23:48:22] [91mERROR:[0m device-xiaomi-lmi: dependency not found: pd-mapper[0m
+build_rc=0
+
+########## STEP 3: 本地仓库内容 ##########
+total 17M
+-rw-r--r-- 1 charleschan charleschan 17M Dec  9 23:39 linux-xiaomi-lmi-4.19.325-r8.apk

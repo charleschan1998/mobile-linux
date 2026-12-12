@@ -1,0 +1,88 @@
+00:11:46  内存引导镜像 boot-diag.img  52955085 字节  md5=a33052e9ca6569f046b989142b20515b
+00:11:46  ===== 等待 fastboot（最长 900s）=====
+00:12:08  t+20s 已进入 fastboot
+00:12:08  product=lmi  battery-voltage=3839
+00:12:09  ===== 链路健康（5 次）=====
+00:12:09    1/5 OK 148ms
+00:12:09    2/5 OK 152ms
+00:12:09    3/5 OK 148ms
+00:12:10    4/5 OK 150ms
+00:12:10    5/5 OK 152ms
+00:12:10  ===== 内存引导（不写分区）=====
+Sending 'boot.img' (51713 KB)                      OKAY [  1.184s]
+Booting                                            OKAY [  0.122s]
+Finished. Total time: 1.325s
+00:12:12  ===== 等 RNDIS 枚举（最长 120s）=====
+00:12:23    t+6s RNDIS 已枚举（2）
+00:12:23  ===== 等 172.16.42.x 地址 =====
+00:12:25    t+3s 本机已拿到 172.16.42.x
+00:12:25  ===== 等 telnet 23 =====
+00:12:26    t+1s telnet 就绪
+00:12:26  ===== 采集 1：环境与分区映射 =====
+
+$ cat /proc/cmdline
+(无输出)
+
+$ uname -a; cat /proc/uptime
+cgroup_disable=pressure ramoops_memreserve=4M rcupdate.rcu_expedited=1 rcu_nocbs=0-7 kpti=off console=ttyMSM0,115200n8 androidboot.hardware=qcom androidboot.console=ttyMSM0 androidboot.memcg=1 lpm_levels.sleep_disabled=1 video=vfb:640x400,bpp=32,memsize=3072000 msm_rtb.filter=0x237 service_locator.enable=1 androidboot.usbcontroller=a600000.dwc3 swiotlb=2048 loop.max_part=7 cgroup.memory=nokmem,nosocket reboot=panic_warm pmos_boot_uuid=2fa47157-026e-4eee-a3a9-e38d25f5ac5e pmos_root_uuid=5d7553f3-7498-4444-a92f-a06d90bcd5ad pmos_rootfsopts=defaults androidboot.verifiedbootstate=orange androidboot.keymaster=1 androidboot.vbmeta.device=PARTUUID=cb4b5e18-99ee-c90e-5d13-618a64accec8 androidboot.vbmeta.avb_version=1.0 androidboot.vbmeta.device_state=unlocked androidboot.vbmeta.hash_alg=sha256 androidboot.vbmeta.size=9088 androidboot.vbmeta.digest=caf66ec810aba60bc43551ed26923f6d47375a12173ca0b600d368afd90864c7 androidboot.vbmeta.invalidate_on_error=yes androidboot.veritymode=enforcing androidboot.bootdevice=1d84000.ufshc androidboot.fstab_suffix=default androidboot.boot_devices=soc/1d84000.ufshc androidboot.serialno=d66aaee8 androidboot.secureboot=1 androidboot.hwversion=3.9.0 androidboot.cpuid=0x6b8364fe androidboot.camera.config=1 androidboot.network.mode=2 androidboot.hwc=CN androidboot.hwlevel=MP androidboot.product.hardware.sku=std androidboot.baseband=mdm androidboot.dtbo_idx=5 androidboot.dtb_idx=0 androidboot.ramdump=disable block2mtd.block2mtd=/dev/block/sda15,2097152 mtdoops.mtddev=0 mtdoops.record_size=2097152 mtdoops.dump_oops=0 printk.always_kmsg_dump=1 androidboot.dp=0x0 androidboot.cert=M2001J11C
+Linux (none) 4.19.325-cip128-st12-perf #9-postmarketOS SMP PREEMPT Wed Jun 24 09:10:09 UTC 2026 aarch64 Linux
+8.33 47.36
+~ # [6n
+
+$ ls /dev/block/ 2>/dev/null | head -20
+~ # [6n
+
+$ ls /dev/block/by-name 2>/dev/null | head -80
+~ # [6n
+
+$ for f in /sys/class/power_supply/*/; do echo -n "$f "; cat $f/voltage_now 2>/dev/null; done
+
+/sys/class/power_supply/batt_verify/ /sys/class/power_supply/battery/ 3847890
+/sys/class/power_supply/bms/ 3847890
+/sys/class/power_supply/bq2597x-standalone/ /sys/class/power_supply/dc/ /sys/class/power_supply/main/ /sys/class/power_supply/pc_port/ /sys/class/power_supply/usb/ 4882266
+~ # [6n
+00:12:27  ===== 采集 2：boot 分区末尾 AVB footer（决定躺在里面的是哪个镜像）=====
+
+$ M=$(cat /sys/class/block/sde50/dev); echo dev=$M; rm -f /tmp/b50; mknod /tmp/b50 b ${M%:*} ${M#*:} && echo mknod-ok
+
+dev=259:50
+mknod-ok
+~ # [6n
+
+$ cat /sys/class/block/sde50/size
+262144
+~ # [6n
+
+$ dd if=/tmp/b50 bs=1 skip=134217664 count=64 2>/dev/null | od -A d -t x1z
+
+od: invalid type string 'x1z'; 4294967295-byte integral type is not supported
+~ # [6n
+
+$ dd if=/tmp/b50 bs=1 count=32 2>/dev/null | od -A d -t x1z
+
+9348__ rc=$?
+od: invalid type string 'x1z'; 4294967295-byte integral type is not supported
+~ # [6n
+00:12:29  ===== 采集 3：dtbo 头部 + vbmeta 头部 =====
+
+$ M=$(cat /sys/class/block/sde47/dev); rm -f /tmp/b47; mknod /tmp/b47 b ${M%:*} ${M#*:} && echo mknod-ok; cat /sys/class/block/sde47/size
+
+
+46__ rc=$?
+mknod-ok
+65536
+~ # [6n
+
+$ dd if=/tmp/b47 bs=1 count=32 2>/dev/null | od -A d -t x1z
+
+0893__ rc=$?
+od: invalid type string 'x1z'; 4294967295-byte integral type is not supported
+~ # [6n
+00:12:31  ===== 采集 4：boot 分区全量 md5（128MiB，耐心）=====
+
+$ dd if=/tmp/b50 bs=1M count=128 2>/dev/null | md5sum
+
+ rc=$?
+00:12:32  ===== 采集完毕：shell 仍在线，可继续下发命令 =====
+00:12:32  预期：官方 boot.img md5 = 887fec13def2151022c6253b36d6c62d
+00:12:32  预期：diag  boot    md5 = 52957184 字节（footer original_image_size）
