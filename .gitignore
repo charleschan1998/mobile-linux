@@ -1,0 +1,34 @@
+# ---- 大二进制 / 镜像产物（见 artifacts/SHA256SUMS）----
+*.img
+*.img.gz
+*.cpio
+*.cpio.gz
+Image
+Image-*
+ramdisk*.bin
+initramfs-*
+*.zip
+*.exe
+zeros*.img
+
+# ---- 凭据与私有数据 ----
+*.secret
+lmi-wifi.secret
+id_*
+*.pem
+*.key
+!*/lmi_key.pub
+
+# ---- 运行时产物 ----
+*.log
+!tests/results/*.log
+!logs/*.log
+*.pid
+__pycache__/
+*.pyc
+.workbuddy/
+
+# ---- 系统垃圾 ----
+.DS_Store
+Thumbs.db
+desktop.ini
